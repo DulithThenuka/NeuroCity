@@ -68,3 +68,19 @@ The archive includes local Git history on main and tags v0.1.0 and v0.2.0. Check
     git push origin v0.2.0
 
 For subsequent work use feature branches, pull requests and the included CI workflow. Suggested next branch is feature/colombo-road-import. Priorities are licensed Colombo street data, demand calibration, more realistic flooding and an assistant grounded in measured scenario outputs.
+
+## Phase 03.2 · Cinematic Colombo
+
+Open http://127.0.0.1:8000/#colombo after building the web app. The existing local map is reused. Day, Sunset and Night affect the entire geographic scene. The browser remembers your environment and graphics settings. Choose Medium for the initial view. Zoom in to see the facade grid and individual lamps.
+
+| Preset | Pixel ratio cap | Target FPS ceiling | Vehicle pairs | Reflection buffer |
+|---|---:|---:|---:|---|
+| Low | 1 | 20 | 500 | Off |
+| Medium | 1.35 | 30 | 1,350 | 45% per dimension |
+| High | 2 | 60 | 2,400 | 85% per dimension |
+
+Frame rates are targets, not measured guarantees. Reflections use a mirrored building pass over closed water surfaces. The coastline remains an outline. Windows, illumination and ripples are artistic approximations. Landmark labels use up to twelve named building footprints in the snapshot. Explore landmarks or search for a location to animate the camera. Dragging interrupts the flight. Reduced-motion preferences start with camera transitions disabled and motion paused.
+
+The floating dashboard measures the demo layer. Mean speed is weighted by major road length. The coloured percentages use the same road lengths. Junction counts cover the whole map. Demo cars loop within individual road ways and ignore turn restrictions. They do not represent live observations or simulated SUMO trips. Use the separate Simulation lab for controller experiments.
+
+To verify, switch environments, change quality and check the water, use the landmark list, change demo load, pause traffic, and return to the simulation lab. Run node --test web/cinematic.test.js web/geography.test.js web/network.test.js for automated checks.

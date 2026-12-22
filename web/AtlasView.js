@@ -2,6 +2,17 @@ import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { along } from "./geography.js";
 
+import {
+  majorRoads,
+  profiles,
+  palettes,
+  ease,
+  band,
+  ribbons,
+  facade,
+  lake,
+  lamp,
+} from "./cinematic.js";
 const world = ([x, y], h = 0) => new T.Vector3(x, h, -y);
 const heat = ["#26dfbd", "#ffba49", "#fc6557"];
 export function createAtlas(
@@ -110,12 +121,41 @@ export function createAtlas(
     return { mesh, ends };
   }
   const blocks = polygons(groups.Buildings, map.buildings, 0, "#517b95", true);
-  polygons(groups.Parks, map.parks, 0.1, "#125046");
-  polygons(groups.Water, map.water, 0.2, "#0b4567");
+  const parks = polygons(groups.Parks, map.parks, 0.1, "#ffffff");
+  const surface = polygons(groups.Water, map.water, 0.2, "#ffffff");
+  const mirror = new T.WebGLRenderTarget(1, 1, { depthBuffer: true });
+  const uniforms = {
+    darkness: { value: 1 },
+    dusk: { value: 0 },
+    waveTime: { value: 0 },
+    waterTint: { value: new T.Color() },
+    reflectionMap: { value: mirror.texture },
+    reflectivity: { value: 0 },
+  };
+  blocks.mesh.material.dispose();
+  blocks.mesh.material = new T.ShaderMaterial({
+    ...facade,
+    uniforms: { darkness: uniforms.darkness, dusk: uniforms.dusk },
+    vertexColors: true,
+    side: T.DoubleSide,
+  });
+  surface.mesh.material.dispose();
+  surface.mesh.material = new T.ShaderMaterial({
+    ...lake,
+    uniforms,
+    side: T.DoubleSide,
+  });
+  const reflectedScene = new T.Scene();
+  const reflection = blocks.mesh.clone();
+  reflection.scale.y = -1;
+  reflection.position.y = 0.4;
+  reflectedScene.add(reflection);
+  let mirrorDirty = true;
+
   linework(groups.Water, map.water, "#2885aa", 0.35);
   linework(groups.Water, map.coast, "#54d3fb", 0.55);
   const roads = map.roads;
-  linework(
+  const streets = linework(
     groups.Roads,
     roads.map((r) => r.pts),
     (i) => (roads[i].major ? "#b5deee" : "#42637c"),
@@ -134,9 +174,9 @@ export function createAtlas(
   }
   dots(map.junctions, "#a6d2ff", 2, groups.Junctions);
   dots(map.signals, "#ffcf75", 5, groups.Junctions);
-  const flow = roads.filter((r) => r.major && r.length > 18);
-  const congestion = (r, load) =>
-    Math.min(2, Math.floor(((((r.id * 37) % 101) / 101) * load) / 33.34));
+  const flow = majorRoads(roads);
+  const ribbon = ribbons(flow, heat);
+  groups.Flow.add(ribbon.mesh);
   const cars = flow
     .flatMap((r) =>
       Array.from(
@@ -145,56 +185,110 @@ export function createAtlas(
       ),
     )
     .slice(0, 2400);
-  const points = dots(
-    cars.map(({ r }) => r.pts[0]),
-    "#ffffff",
-    3,
-    groups.Flow,
-  );
-  points.frustumCulled = false;
-  const halo = linework(
-    groups.Flow,
-    flow.map((r) => r.pts),
-    "#ffffff",
-    2,
-  );
+  function lights(color) {
+    const obj = dots(
+      cars.map(({ r }) => r.pts[0]),
+      color,
+      3,
+      groups.Flow,
+    );
+    obj.material.dispose();
+    obj.material = new T.ShaderMaterial({
+      ...lamp,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      uniforms: { tint: { value: new T.Color(color) }, scale: { value: 8 } },
+    });
+    obj.frustumCulled = false;
+    obj.renderOrder = 2;
+    return obj;
+  }
+  const heads = lights("#fff6cf"),
+    tails = lights("#ff2714");
+  const labels = [...(el.querySelectorAll?.("[data-tower]") || [])];
+  let quality = profiles.Medium,
+    flight = null;
+  function resizeMirror() {
+    mirror.setSize(
+      Math.max(1, Math.round((canvas.width || 1) * quality.reflection)),
+      Math.max(1, Math.round((canvas.height || 1) * quality.reflection)),
+    );
+    mirrorDirty = true;
+  }
   let speed = [],
     options = {},
     dirty = true,
     raf,
-    clock = 0,
     prev = 0,
     highlight = null;
   function update(next) {
-    for (const key in groups) groups[key].visible = next[key];
-    if (options.demand !== next.demand) {
-      const attr = halo.geometry.attributes.color;
-      let k = 0;
-      for (const r of flow) {
-        const tone = new T.Color(heat[congestion(r, next.demand)]);
-        for (let j = 1; j < r.pts.length; j++)
-          for (let l = 0; l < 2; l++) attr.setXYZ(k++, tone.r, tone.g, tone.b);
+    for (const key in groups) groups[key].visible = !!next[key];
+    if (options.environment !== next.environment || !options.demand) {
+      const [ground, tint, park, artery, minor, dark, sunset] =
+        palettes[next.environment] || palettes.Night;
+      scene.background.set(ground);
+      uniforms.darkness.value = dark;
+      uniforms.dusk.value = sunset;
+      uniforms.waterTint.value.set(tint);
+      parks.mesh.material.color.set(park);
+      const attr = streets.geometry.attributes.color;
+      let j = 0;
+      for (const r of roads) {
+        const rgb = new T.Color(r.major ? artery : minor);
+        for (let i = 0; i < (r.pts.length - 1) * 2; i++)
+          attr.setXYZ(j++, rgb.r, rgb.g, rgb.b);
       }
       attr.needsUpdate = true;
-      speed = cars.map(({ r }) => [13, 7, 2][congestion(r, next.demand)]);
+    }
+    if (options.quality !== next.quality || !options.demand) {
+      quality = profiles[next.quality] || profiles.Medium;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, quality.ratio));
+      resizeMirror();
+    }
+    if (options.demand !== next.demand) {
+      ribbon.update(next.demand);
+      speed = cars.map(({ r }) => [13, 7, 2][band(r, next.demand)]);
     }
     options = next;
     dirty = true;
+    mirrorDirty = true;
   }
   update(settings);
-  function center(point = [0, 0], zoom = 1, flat = false) {
-    controls.target.copy(world(point));
-    camera.position
-      .copy(controls.target)
-      .add(
-        flat ? new T.Vector3(0, 6500, 0.01) : new T.Vector3(1900, 4800, 3200),
-      );
-    camera.zoom = zoom;
+  function center(point = [0, 0], zoom = 1, flat = false, instant = false) {
+    const target = world(point);
+    const offset = flat
+      ? new T.Vector3(0, 6500, 0.01)
+      : new T.Vector3(1900, zoom > 1 ? 2300 : 4000, 3500);
+    flight = {
+      start: performance.now(),
+      origin: controls.target.clone(),
+      delta: camera.position.clone().sub(controls.target),
+      fromZoom: camera.zoom,
+      target,
+      offset,
+      zoom,
+    };
+    if (instant || !options.smooth) advance(1);
+  }
+  function advance(progress) {
+    const f = flight,
+      t = ease(progress);
+    controls.target.lerpVectors(f.origin, f.target, t);
+    camera.position.lerpVectors(f.delta, f.offset, t).add(controls.target);
+    camera.zoom = Math.exp(
+      T.MathUtils.lerp(Math.log(f.fromZoom), Math.log(f.zoom), t),
+    );
     camera.updateProjectionMatrix();
     controls.update();
     dirty = true;
+    mirrorDirty = true;
+    if (progress >= 1) flight = null;
   }
-  center();
+  controls.addEventListener("start", () => {
+    flight = null;
+  });
+  center([0, 0], 1, false, true);
   const observer = new ResizeObserver(() => {
     const w = el.clientWidth,
       h = el.clientHeight;
@@ -208,27 +302,93 @@ export function createAtlas(
     });
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
+    resizeMirror();
     dirty = true;
   });
   observer.observe(el);
   controls.addEventListener("change", () => {
     dirty = true;
+    mirrorDirty = true;
   });
+  function placeLabels() {
+    const occupied = [];
+    for (const marker of labels) {
+      const { x, y, h } = marker.dataset;
+      const v = world([+x, +y], +h).project(camera);
+      const left = ((v.x + 1) * el.clientWidth) / 2,
+        top = ((1 - v.y) * el.clientHeight) / 2;
+      const hide =
+        !options.labels ||
+        !options.Buildings ||
+        left < 70 ||
+        left > el.clientWidth - 70 ||
+        top < 85 ||
+        top > el.clientHeight - 40 ||
+        occupied.some(
+          ([a, b]) => Math.abs(left - a) < 174 && Math.abs(top - b) < 54,
+        );
+      marker.hidden = hide;
+      if (!hide) {
+        occupied.push([left, top]);
+        marker.style.left = left + "px";
+        marker.style.top = top + "px";
+      }
+    }
+  }
   function tick(now) {
     raf = requestAnimationFrame(tick);
-    if (now - prev < 33 && !dirty) return;
+    if (now - prev < 1000 / quality.fps - 1 && !dirty) return;
     const moving = options.Flow && !options.paused;
-    if (moving) clock += Math.min(100, now - prev) / 1000;
+    const ripples =
+      options.Water &&
+      quality.reflection &&
+      !options.paused &&
+      map.water.length;
+    if (flight) advance(T.MathUtils.clamp((now - flight.start) / 1350, 0, 1));
+    const dt = Math.min(100, now - prev) / 1000;
+    if (ripples) uniforms.waveTime.value += dt;
     prev = now;
-    if (!moving && !dirty) return;
+    if (!moving && !ripples && !dirty) return;
     if (options.Flow) {
-      const attr = points.geometry.attributes.position;
-      cars.forEach(({ r, phase }, i) => {
-        const [x, y] = along(r, phase + speed[i] * clock);
-        attr.setXYZ(i, x, 4, -y);
-      });
-      attr.needsUpdate = true;
+      const n = Math.min(quality.lights, cars.length);
+      const front = heads.geometry.attributes.position,
+        rear = tails.geometry.attributes.position;
+      heads.geometry.setDrawRange(0, n);
+      tails.geometry.setDrawRange(0, n);
+      const size =
+        Math.min(15, 7 + camera.zoom) *
+        Math.min(devicePixelRatio, quality.ratio);
+      heads.material.uniforms.scale.value = size;
+      tails.material.uniforms.scale.value = size * 0.8;
+      for (let i = 0; i < n; i++) {
+        const car = cars[i];
+        if (moving) car.phase = (car.phase + speed[i] * dt) % car.r.length;
+        const [x, y] = along(car.r, car.phase);
+        const [u, z] = along(car.r, Math.max(0, car.phase - 5));
+        front.setXYZ(i, x, 4, -y);
+        rear.setXYZ(i, u, 4, -z);
+      }
+      front.needsUpdate = rear.needsUpdate = true;
     }
+    const reflective =
+      options.Water &&
+      options.Buildings &&
+      quality.reflection > 0 &&
+      map.water.length > 0 &&
+      renderer.setRenderTarget;
+    uniforms.reflectivity.value = reflective ? 1 : 0;
+    if (mirrorDirty && reflective) {
+      renderer.setRenderTarget(mirror);
+      renderer.setClearColor(0, 0);
+      renderer.render(reflectedScene, camera);
+      renderer.setRenderTarget(null);
+      renderer.setClearColor(0, 1);
+    }
+    if (mirrorDirty) {
+      camera.updateMatrixWorld();
+      placeLabels();
+    }
+    mirrorDirty = false;
     renderer.render(scene, camera);
     dirty = false;
   }
@@ -299,6 +459,8 @@ export function createAtlas(
     top: () =>
       center([controls.target.x, -controls.target.z], camera.zoom, true),
     zoom: (f) => {
+      flight = null;
+      mirrorDirty = true;
       camera.zoom = T.MathUtils.clamp(camera.zoom * f, 0.42, 22);
       camera.updateProjectionMatrix();
       dirty = true;
@@ -313,6 +475,7 @@ export function createAtlas(
         o.geometry?.dispose();
         o.material?.dispose();
       });
+      mirror.dispose();
       renderer.dispose();
       canvas.remove();
     },

@@ -1,5 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
+  Sun,
+  Sunset,
+  Moon,
+  Activity,
+  LocateFixed,
+  Building2,
   Layers,
   ArrowLeft,
   Download,
@@ -18,6 +24,74 @@ import {
 import { gps, xy, inside, parseMap } from "./geography";
 import { createAtlas } from "./AtlasView";
 import "./colombo.css";
+import { landmarks, trafficStats, profiles } from "./cinematic.js";
+const modes = [
+  [Sun, "Day"],
+  [Sunset, "Sunset"],
+  [Moon, "Night"],
+];
+function preferred() {
+  try {
+    return JSON.parse(localStorage.getItem("nc.scene")) || {};
+  } catch {
+    return {};
+  }
+}
+function Dashboard({ map, settings, set }) {
+  const stats = useMemo(
+    () => trafficStats(map.roads, settings.demand),
+    [map, settings.demand],
+  );
+  return (
+    <div className="nc-stats glass">
+      <div className="row">
+        <strong>
+          <Activity />
+          Illustrative traffic
+        </strong>
+        <small>No live feed</small>
+        <button
+          title={settings.paused ? "Resume motion" : "Pause motion"}
+          onClick={() => set({ ...settings, paused: !settings.paused })}
+        >
+          {settings.paused ? <Play /> : <Pause />}
+        </button>
+      </div>
+      {stats.total ? (
+        <>
+          <div className="nc-measures">
+            <div>
+              <b>{stats.mean.toFixed(1)}</b> km/h<small>Mean speed</small>
+            </div>
+            <div>
+              <b>{(stats.total / 1000).toFixed(1)}</b> km
+              <small>Major roads</small>
+            </div>
+            <div>
+              <b>{map.junctions.length.toLocaleString()}</b>
+              <small>Junctions</small>
+            </div>
+          </div>
+          <div className="nc-strip">
+            {stats.totals.map((n, i) => (
+              <span key={i} style={{ flex: n }} />
+            ))}
+          </div>
+          <div className="nc-key">
+            {stats.totals.map((n, i) => (
+              <small key={i}>
+                {["Free", "Slower", "Heavy"][i]}{" "}
+                {Math.round((n / stats.total) * 100)}%
+              </small>
+            ))}
+          </div>
+        </>
+      ) : (
+        <small>No major roads in this area</small>
+      )}
+    </div>
+  );
+}
 
 const compact =
   '[out:json][timeout:30][bbox:6.925,79.845,6.935,79.856];(way["building"];way["highway"];way["natural"="water"];node["highway"="traffic_signals"];);out body geom;';
@@ -39,21 +113,44 @@ export default function Colombo({ back }) {
     [busy, working] = useState(true),
     [selected, pick] = useState(null),
     [term, search] = useState(""),
-    [panel, toggle] = useState(true);
+    [panel, toggle] = useState(() => window.innerWidth > 920);
+  const prefs = useMemo(preferred, []);
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [settings, set] = useState({
     Buildings: true,
     Roads: true,
     Water: true,
     Parks: true,
     Junctions: false,
-    Flow: false,
+    Flow: true,
+    labels: true,
+    environment: modes.some(([, m]) => m === prefs.environment)
+      ? prefs.environment
+      : "Night",
+    quality: Object.hasOwn(profiles, prefs.quality) ? prefs.quality : "Medium",
+    smooth: !reduced,
     demand: 100,
-    paused: false,
+    paused: reduced,
   });
   const view = useRef(),
     host = useRef(),
     input = useRef();
   const map = dataset?.map;
+  const places = useMemo(() => (map ? landmarks(map.buildings) : []), [map]);
+  useEffect(() => {
+    const { quality, environment } = settings;
+    try {
+      localStorage.setItem(
+        "nc.scene",
+        JSON.stringify({ quality, environment }),
+      );
+    } catch {}
+  }, [settings.quality, settings.environment]);
+  function visit(place) {
+    if (!settings.Buildings) set({ ...settings, Buildings: true });
+    view.current?.select(place, true);
+    if (window.innerWidth <= 920) toggle(false);
+  }
   function install(raw, source) {
     const map = parseMap(raw);
     setData({ raw, map, source });
@@ -116,7 +213,7 @@ export default function Colombo({ back }) {
       .slice(0, 6);
   }, [term, map]);
   function focus(f) {
-    if (f.pts) view.current?.select(f, true);
+    if (f.pts) visit(f);
     else view.current?.locate(f);
     search("");
   }
@@ -143,7 +240,53 @@ export default function Colombo({ back }) {
         </button>
       </header>
       <main>
-        <div className="atlas-host" ref={host} />
+        <div className="atlas-host" ref={host}>
+          {places.map((f) => (
+            <button
+              className="nc-pin"
+              hidden
+              key={f.id}
+              data-tower={f.id}
+              data-x={f.center[0]}
+              data-y={f.center[1]}
+              data-h={f.height}
+              title={f.name}
+              onClick={() => visit(f)}
+            >
+              <MapPin />
+              <span>{f.name}</span>
+            </button>
+          ))}
+        </div>
+        {map && (
+          <div className="nc-modes glass">
+            {modes.map(([Icon, mode]) => (
+              <button
+                aria-label={mode}
+                aria-pressed={settings.environment === mode}
+                key={mode}
+                onClick={() => set({ ...settings, environment: mode })}
+              >
+                <Icon />
+                <span>{mode}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {map && (
+          <select
+            className="glass nc-quality"
+            aria-label="Graphics quality"
+            value={settings.quality}
+            onChange={(e) => set({ ...settings, quality: e.target.value })}
+          >
+            {Object.keys(profiles).map((p) => (
+              <option value={p} key={p}>
+                {p} graphics
+              </option>
+            ))}
+          </select>
+        )}
         {map && (
           <>
             <button
@@ -218,7 +361,23 @@ export default function Colombo({ back }) {
                     </button>
                   ))
                 ))}
+              {places.length > 0 && (
+                <details className="nc-places">
+                  <summary>
+                    <LocateFixed />
+                    Explore landmarks
+                  </summary>
+                  {places.map((place) => (
+                    <button key={place.id} onClick={() => visit(place)}>
+                      <Building2 />
+                      {place.name}
+                    </button>
+                  ))}
+                </details>
+              )}
               {[
+                "labels",
+                "smooth",
                 "Buildings",
                 "Roads",
                 "Water",
@@ -227,11 +386,15 @@ export default function Colombo({ back }) {
                 "Flow",
               ].map((k) => (
                 <label className="row switch" key={k}>
-                  {k === "Flow"
-                    ? "Illustrative traffic"
-                    : k === "Water"
-                      ? "Water & coastline"
-                      : k}
+                  {k === "labels"
+                    ? "Landmark names"
+                    : k === "smooth"
+                      ? "Camera transitions"
+                      : k === "Flow"
+                        ? "Illustrative traffic"
+                        : k === "Water"
+                          ? "Water & coastline"
+                          : k}
                   <input
                     type="checkbox"
                     checked={settings[k]}
@@ -361,9 +524,7 @@ export default function Colombo({ back }) {
           )}
         </aside>
         {settings.Flow && map && (
-          <strong className="glass atlas-status">
-            Illustrative flow · no live feed
-          </strong>
+          <Dashboard map={map} settings={settings} set={set} />
         )}
         {selected && (
           <div className="glass inspect">
