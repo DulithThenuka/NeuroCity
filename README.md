@@ -22,7 +22,17 @@ For development run the API with --reload and run `npm --prefix web run dev` sep
 
 ## First experiment
 
-Choose Normal flow, demand 100% and seed 42. Click a controller row to switch the replay. Drag to orbit, scroll to zoom and right-drag to pan. Mint vehicles move and amber vehicles are stopped. The chart tracks stopped vehicles over the first five minutes, sampled every two seconds. The white route uses Dijkstra from A1 to C1 with free-flow edge costs. Toggle it with the route button. Compare with a closure using the same seed. Export JSON before rerunning to retain full frames.
+Select Scenario to change the incident, demand and random seed. The offline HTML preview includes three precomputed runs at 100% demand with seed 42. Its history resets on reload. The full installation runs SUMO on demand. Select Research to compare policies and see the previous run after rerunning. Choose a controller below the map. Use the timeline to pause or scrub the first 300 seconds. Export JSON before rerunning to retain the full replay. Each vehicle row contains ID, x and y in metres, speed in m/s and sampled CO₂ in g/s.
+
+Drag to orbit, right-drag to pan, scroll to zoom. The map uses Three.js camera projection and OrbitControls with layered canvas rendering. Lit buildings, schematic coastline and location names are decorative. Vehicles interpolate between two-second samples. The overlay draws roads above buildings for visibility. Blue indicates the flood link and pink indicates closure. Queue hotspots count vehicles below 0.1 m/s on their nearest road segment. They do not identify crash risk.
+
+## Route study
+
+Pause and choose Routes. Set endpoints or click a pin to set an origin. Compare four strategies or download the CSV to compare 151 paired snapshots. Each row represents a route estimate at that instant. Consecutive frames are correlated. Use multiple independent seeds for inference. Run node --test web/network.test.js for route checks.
+
+The planner enumerates simple paths on the nine internal junctions. Shortest minimizes distance, with ties resolved in enumeration order. Fastest minimizes estimated time using two-way link mean speeds capped at the speed limit with a 2 m/s floor. Empty roads use the speed limit. Balanced minimizes time divided by fastest time plus the corridor CO₂ proxy divided by the larger of 1 g or the fastest route's proxy. The proxy multiplies the current sum of traffic CO₂ rates on each link by estimated traversal time and sums across links. It is neither personal exposure nor fuel saved. Emergency ranks paths using 65% estimated time and 35% normal free-flow time. It does not control lights. These routing strategies are deterministic baselines for a future learned policy. The API emergency field retains the original fixed-endpoint free-flow Dijkstra reference.
+
+SUMO emission-output samples in mg/s are converted to g/s. Five-minute totals use two-second left rectangles. No ambient sensor data or atmospheric dispersion model is included.
 
 Only the three horizontal and three vertical corridors carry traffic. The surrounding city is scenery. A flood caps A1–B1 at 3 m/s. A closure excludes the link in both directions by rerouting generated traffic. Neither models water depth or structural physics. Emergency paths ignore queues, signal delay and priority.
 
@@ -36,11 +46,11 @@ Only the three horizontal and three vertical corridors carry traffic. The surrou
 
 ## GitHub
 
-The archive includes local Git history on main and tag v0.1.0. Check `git status` and `git log --oneline`. To publish privately with GitHub CLI, sign in to the intended account first.
+The archive includes local Git history on main and tags v0.1.0 and v0.2.0. Check `git status` and `git log --oneline`. To publish privately with GitHub CLI, sign in to the intended account first.
 
     gh auth login
     gh auth status
     gh repo create NeuroCity --private --source=. --remote=origin --push
-    git push origin v0.1.0
+    git push origin v0.2.0
 
 For subsequent work use feature branches, pull requests and the included CI workflow. Suggested next branch is feature/colombo-road-import. Priorities are licensed Colombo street data, demand calibration, more realistic flooding and an assistant grounded in measured scenario outputs.

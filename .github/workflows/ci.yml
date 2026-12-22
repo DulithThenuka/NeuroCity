@@ -19,5 +19,6 @@ jobs:
       - run: python -m unittest -v
       - run: npm ci
         working-directory: web
+      - run: node --test web/network.test.js
       - run: npm run build
         working-directory: web

@@ -120,6 +120,8 @@ def run(folder, policy, scenario):
         "900",
         "--time-to-teleport",
         "-1",
+        "--emission-output", "emissions.xml",
+        "--device.emissions.period", "2",
         "--tripinfo-output",
         "trips.xml",
         "--fcd-output",
@@ -129,6 +131,14 @@ def run(folder, policy, scenario):
     )
     trips = ET.parse(folder / "trips.xml").findall("tripinfo")
     frames = []
+    emissions = {}
+    for _, step in ET.iterparse(folder / "emissions.xml"):
+        if step.tag == "timestep":
+            t = int(float(step.get("time")))
+            if t > 300:
+                break
+            emissions[t] = {int(v.get("id")): round(float(v.get("CO2")) / 1000, 3) for v in step}
+            step.clear()
     for _, step in ET.iterparse(folder / "frames.xml"):
         if step.tag != "timestep":
             continue
@@ -141,6 +151,7 @@ def run(folder, policy, scenario):
                 round(float(v.get("x")), 1),
                 round(float(v.get("y")), 1),
                 round(float(v.get("speed")), 1),
+                emissions[t][int(v.get("id"))],
             ]
             for v in step
         ]
