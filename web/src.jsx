@@ -49,32 +49,41 @@ async function request(url, input) {
   return res.json();
 }
 function App() {
-  const [form, F] = useState(initial),
-    [data, D] = useState(null),
-    [busy, B] = useState(false),
-    [error, E] = useState(""),
-    [policy, P] = useState("adaptive"),
-    [index, I] = useState(60),
-    [playing, T] = useState(false),
-    [history, H] = useState(null),
-    [show, S] = useState(false),
-    [speed, V] = useState(2),
-    [forecast, A] = useState(null);
+  const [form, setForm] = useState(initial),
+    [data, setData] = useState(null),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [policy, setPolicy] = useState("adaptive"),
+    [index, setIndex] = useState(60),
+    [playing, setPlaying] = useState(false),
+    [history, setHistory] = useState(null),
+    [show, setShow] = useState(false),
+    [speed, setSpeed] = useState(2),
+    [forecast, setForecast] = useState(null);
+  const [downloadUrl, setDownloadUrl] = useState();
+  useEffect(() => {
+    if (!data) return;
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(data)], { type: "application/json" }),
+    );
+    setDownloadUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [data]);
   async function run(s) {
-    B(true);
-    T(false);
-    E("");
-    H(null);
-    F(s);
+    setBusy(true);
+    setPlaying(false);
+    setError("");
+    setHistory(null);
+    setForm(s);
     try {
       const r = await request("run", s);
-      D(r);
-      I(60);
-      T(true);
+      setData(r);
+      setIndex(60);
+      setPlaying(true);
     } catch (e) {
-      E(e.message);
+      setError(e.message);
     } finally {
-      B(false);
+      setBusy(false);
     }
   }
   useEffect(() => {
@@ -82,12 +91,12 @@ function App() {
   }, []);
   useEffect(() => {
     let ignore = false;
-    A(null);
+    setForecast(null);
     let id = setTimeout(
       () =>
         request("forecast", form)
           .then((r) => {
-            if (!ignore) A(r);
+            if (!ignore) setForecast(r);
           })
           .catch(() => {}),
       180,
@@ -102,7 +111,7 @@ function App() {
   useEffect(() => {
     if (playing) {
       const id = setInterval(
-        () => I((i) => (i + 1) % frames.length),
+        () => setIndex((i) => (i + 1) % frames.length),
         2000 / speed,
       );
       return () => clearInterval(id);
@@ -127,26 +136,17 @@ function App() {
         <button
           onClick={async () => {
             try {
-              H(await request("history"));
-              T(false);
+              setHistory(await request("history"));
+              setPlaying(false);
             } catch (e) {
-              E(e.message);
+              setError(e.message);
             }
           }}
         >
           <History />
           History
         </button>
-        <a
-          className="export"
-          href={
-            data
-              ? "data:application/json;charset=utf-8," +
-                encodeURIComponent(JSON.stringify(data))
-              : undefined
-          }
-          download="neurocity-run.json"
-        >
+        <a className="export" href={downloadUrl} download="neurocity-run.json">
           <Download />
           Export run
         </a>
@@ -167,7 +167,7 @@ function App() {
               Road conditions
               <select
                 value={form.incident}
-                onChange={(e) => F({ ...form, incident: e.target.value })}
+                onChange={(e) => setForm({ ...form, incident: e.target.value })}
               >
                 {Object.entries(conditions).map(([k, v]) => (
                   <option key={k} value={k}>
@@ -192,7 +192,7 @@ function App() {
                 max="180"
                 step="5"
                 value={form.demand}
-                onChange={(e) => F({ ...form, demand: +e.target.value })}
+                onChange={(e) => setForm({ ...form, demand: +e.target.value })}
               />
             </label>
             <label>
@@ -204,7 +204,7 @@ function App() {
                 max="99999"
                 value={form.seed}
                 onChange={(e) =>
-                  F({
+                  setForm({
                     ...form,
                     seed: e.target.value === "" ? "" : +e.target.value,
                   })
@@ -244,7 +244,7 @@ function App() {
                 <button
                   className={"row " + (policy === k ? "active" : "")}
                   key={k}
-                  onClick={() => P(k)}
+                  onClick={() => setPolicy(k)}
                 >
                   <span>{policies[k]}</span>
                   <b>{data[k].wait?.toFixed(1) ?? "—"} s</b>
@@ -277,7 +277,7 @@ function App() {
           )}
         </aside>
         <article>
-          <City frame={frame} result={data} show={show} setShow={S} />
+          <City frame={frame} result={data} show={show} setShow={setShow} />
           <div className="place">
             <MapPin />
             Colombo <span> / Synthetic grid</span>
@@ -328,7 +328,7 @@ function App() {
               <div className="line">
                 <button
                   aria-label={playing ? "Pause" : "Play"}
-                  onClick={() => T(!playing)}
+                  onClick={() => setPlaying(!playing)}
                 >
                   {playing ? <Pause /> : <Play />}
                 </button>
@@ -339,12 +339,12 @@ function App() {
                   value={index}
                   max={frames.length - 1}
                   onChange={(e) => {
-                    T(false);
-                    I(+e.target.value);
+                    setPlaying(false);
+                    setIndex(+e.target.value);
                   }}
                 />
                 {stamp(frames.at(-1).t)}
-                <button onClick={() => V(speed === 8 ? 1 : speed * 2)}>
+                <button onClick={() => setSpeed(speed === 8 ? 1 : speed * 2)}>
                   {speed}×
                 </button>
               </div>
@@ -357,7 +357,7 @@ function App() {
           <div className="dialog">
             <h2>
               Run history
-              <button aria-label="Close" onClick={() => H(null)}>
+              <button aria-label="Close" onClick={() => setHistory(null)}>
                 <X />
               </button>
             </h2>

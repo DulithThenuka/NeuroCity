@@ -18,6 +18,7 @@ def history(record=None):
     url = os.getenv("DATABASE_URL")
     if url:
         import psycopg
+
         db = psycopg.connect(url, connect_timeout=5)
     else:
         db = sqlite3.connect("runs.sqlite3")
@@ -25,10 +26,16 @@ def history(record=None):
         with db:
             db.execute("CREATE TABLE IF NOT EXISTS experiments (data TEXT NOT NULL)")
             if record:
-                db.execute("INSERT INTO experiments VALUES (" + ("%s" if url else "?") + ")",
-                           (json.dumps(record),))
-            return [json.loads(row[0]) for row in db.execute(
-                "SELECT data FROM experiments ORDER BY data DESC LIMIT 30")]
+                db.execute(
+                    "INSERT INTO experiments VALUES (" + ("%s" if url else "?") + ")",
+                    (json.dumps(record),),
+                )
+            return [
+                json.loads(row[0])
+                for row in db.execute(
+                    "SELECT data FROM experiments ORDER BY data DESC LIMIT 30"
+                )
+            ]
     finally:
         db.close()
 
@@ -46,19 +53,27 @@ def forecast(s: Scenario):
 @app.post("/api/run")
 def simulate(s: Scenario):
     from datetime import datetime, timezone
+
     if not slots.acquire(blocking=False):
         raise HTTPException(429, "Busy. Retry shortly.")
     try:
         result = compare(s)
-        history(dict(time=datetime.now(timezone.utc).isoformat(), scenario=s.model_dump(),
-                     vehicles=result["vehicles"],
-                     **{k: {m: result[k][m] for m in ("wait", "completed")}
-                        for k in ("fixed", "adaptive", "learned")}))
+        history(
+            dict(
+                time=datetime.now(timezone.utc).isoformat(),
+                scenario=s.model_dump(),
+                vehicles=result["vehicles"],
+                **{
+                    k: {m: result[k][m] for m in ("wait", "completed")}
+                    for k in ("fixed", "adaptive", "learned")
+                }
+            )
+        )
         return result
     finally:
         slots.release()
 
 
-dist = Path(__file__).resolve().parents[1]/"web"/"dist"
+dist = Path(__file__).resolve().parents[1] / "web" / "dist"
 if dist.is_dir():
     app.mount("/", StaticFiles(directory=dist, html=True))

@@ -1,4 +1,5 @@
 """Full exploration of three actions per context, with one reward per episode."""
+
 import json
 import tempfile
 from pathlib import Path
@@ -16,12 +17,17 @@ def train():
                     for seed in (90001, 90002):
                         s = Scenario(incident=incident, demand=load, seed=seed)
                         cars = demand(s)
-                        ET.ElementTree(cars).write(Path(d)/"cars.xml")
+                        ET.ElementTree(cars).write(Path(d) / "cars.xml")
                         result = run(Path(d), action, s)
                         missed = len(cars.findall("vehicle")) - result["completed"]
-                        rows.append(dict(**s.model_dump(), action=action,
-                                         reward=-result["wait"]-900*missed,
-                                         peak=max(f["stopped"] for f in result["frames"])))
+                        rows.append(
+                            dict(
+                                **s.model_dump(),
+                                action=action,
+                                reward=-result["wait"] - 900 * missed,
+                                peak=max(f["stopped"] for f in result["frames"])
+                            )
+                        )
     Path(__file__).with_name("training.json").write_text(json.dumps(rows, indent=2))
 
 
