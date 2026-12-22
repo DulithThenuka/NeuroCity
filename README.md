@@ -1,6 +1,20 @@
 # NeuroCity · Colombo simulation lab
 
-A local traffic research prototype built with React, Three.js, FastAPI and SUMO 1.24. The coastal district is fictional. All demand, roads and buildings are synthetic. Do not use these results for real dispatch or city planning.
+A local research prototype built with React, Three.js, FastAPI and SUMO 1.24. The simulation lab uses a fictional district. The separate Colombo view renders downloaded OpenStreetMap geometry. Do not use either view for dispatch or operational planning.
+
+## Phase 03 · Colombo Central
+
+Start the app as described below, then visit http://127.0.0.1:8000/#colombo or click Colombo in the navigation bar. Choose Download Colombo. A fixed Overpass request retrieves roads, simple building footprints, water, coastline, parks and traffic signals for a central study area. The first download requires internet access and the 3D view requires WebGL 2. The server stores the last successful response in .neurocity/colombo-v1.json. The cache is excluded from Git. Use Refresh to replace it. Leave at least 90 seconds between requests.
+
+If the public service is unavailable, use Get query, paste the file contents into https://overpass-turbo.eu/ and run it. Export raw OSM JSON with geometry, then select Import JSON. GeoJSON, XML and PBF are unsupported. Imports last for this visit. Save snapshot creates a portable JSON copy. Maximum file size is 32 MiB.
+
+Drag to orbit, right-drag to pan and scroll to zoom. Search loaded names, OSM way IDs or latitude and longitude, such as 6.9300, 79.8505. Click a roof to inspect its height and source. When height is missing, levels are multiplied by 3.2 metres, with 9.6 metres as the fallback. Junctions use at least three distinct neighbouring road nodes. Signal markers represent tagged nodes. Complex building relations and inner water rings are omitted. The coastline is an outline. Coverage depends on OSM completeness.
+
+Illustrative traffic animates points along major road ways. Colours depend on a deterministic way-ID rule and the load slider. The layer has no observational or predictive value. Traffic speed, routing, forecasts and research metrics in the simulation lab still use the separate synthetic SUMO grid.
+
+Map data © OpenStreetMap contributors, available under the Open Database License. See https://www.openstreetmap.org/copyright and retain attribution and licensing information when redistributing map data.
+
+Run python -m unittest api.test_colombo and node --test web/geography.test.js for the focused tests. The scene test uses a renderer stub. For a live smoke test, download a map, search a way, select a building, toggle traffic, save a snapshot, reload and verify that Local cache appears. Return to Simulation lab to run the original controller experiments.
 
 ## Windows quick start
 

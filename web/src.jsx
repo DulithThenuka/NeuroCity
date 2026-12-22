@@ -24,6 +24,7 @@ import {
   PanelLeft,
   LoaderCircle,
 } from "lucide-react";
+const Colombo = React.lazy(() => import("./Colombo"));
 import City from "./City";
 import "./style.css";
 const policies = {
@@ -69,6 +70,15 @@ async function request(url, input) {
   return res.json();
 }
 function App() {
+  const [atlas, showAtlas] = useState(location.hash === "#colombo");
+  useEffect(() => {
+    const sync = () => {
+      showAtlas(location.hash === "#colombo");
+      setPlaying(false);
+    };
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   const [form, setForm] = useState(initial),
     [data, setData] = useState(null),
     [busy, setBusy] = useState(false),
@@ -108,9 +118,10 @@ function App() {
     }
   }
   useEffect(() => {
-    run(initial);
-  }, []);
+    if (!atlas && !data && !busy) run(initial);
+  }, [atlas]);
   useEffect(() => {
+    if (atlas) return;
     let ignore = false;
     setForecast(null);
     let id = setTimeout(
@@ -126,18 +137,18 @@ function App() {
       ignore = true;
       clearTimeout(id);
     };
-  }, [form]);
+  }, [form, atlas]);
   const frames = data?.[policy].frames,
     frame = frames?.[index];
   useEffect(() => {
-    if (playing) {
+    if (playing && !atlas) {
       const id = setInterval(
         () => setIndex((i) => (i + 1) % frames.length),
         2000 / speed,
       );
       return () => clearInterval(id);
     }
-  }, [playing, speed, frames]);
+  }, [playing, speed, frames, atlas]);
   const keys = Object.keys(policies),
     best =
       data &&
@@ -220,6 +231,16 @@ function App() {
       [(600 * i) / (trend.length - 1 || 1), 42 - (39 * v) / peak].join(","),
     )
     .join(" ");
+  if (atlas)
+    return (
+      <React.Suspense fallback={<p>Opening Colombo…</p>}>
+        <Colombo
+          back={() => {
+            location.hash = "lab";
+          }}
+        />
+      </React.Suspense>
+    );
   const baseline = data?.fixed.wait;
   return (
     <>
@@ -239,6 +260,15 @@ function App() {
               {t}
             </button>
           ))}
+          <button
+            className="geo-open"
+            onClick={() => {
+              location.hash = "colombo";
+            }}
+          >
+            <MapPin />
+            Colombo
+          </button>
         </nav>
         <div className="actions">
           <button
