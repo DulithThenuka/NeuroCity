@@ -1,3 +1,4 @@
+from .colombo import router as colombo_router
 import json
 import os
 import sqlite3
@@ -9,7 +10,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.gzip import GZipMiddleware
 from .model import Scenario, compare, predict
 
-app = FastAPI(title="NeuroCity", version="0.2.0")
+app = FastAPI(title="NeuroCity", version="0.3.0")
+app.include_router(colombo_router)
 app.add_middleware(GZipMiddleware, minimum_size=2048)
 slots = BoundedSemaphore(2)
 
