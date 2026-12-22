@@ -54,7 +54,11 @@ test("junction topology and water rings", () => {
   assert.throws(() => parseMap({ ...fixture, remark: "timeout" }));
 });
 test("Three.js scene builds, toggles flow, selects a roof and disposes with a stub renderer", (t) => {
-  let tick, scene, chosen;
+  let tick,
+    scene,
+    chosen,
+    camera,
+    mirrors = 0;
   const canvas = Object.assign(new EventTarget(), {
     style: {},
     setPointerCapture() {},
@@ -69,7 +73,12 @@ test("Three.js scene builds, toggles flow, selects a roof and disposes with a st
     domElement: canvas,
     setPixelRatio() {},
     setSize() {},
+    setRenderTarget(target) {
+      if (target) mirrors++;
+    },
+    setClearColor() {},
     render(s, c) {
+      camera = c;
       scene = s;
       c.updateMatrixWorld();
     },
@@ -127,5 +136,24 @@ test("Three.js scene builds, toggles flow, selects a roof and disposes with a st
       }),
     );
   assert.equal(chosen.id, 20);
+  api.update({
+    ...options,
+    smooth: true,
+    environment: "Sunset",
+    quality: "High",
+    Water: true,
+  });
+  api.reset();
+  tick(performance.now() + 1500);
+  assert.equal(mirrors, 1);
+  assert.equal(camera.zoom, 1);
+  assert.equal(scene.children[0].children[0].material.uniforms.dusk.value, 1);
+  api.update({ ...options, environment: "Day", Water: true, quality: "Low" });
+  tick(performance.now() + 1600);
+  assert.equal(mirrors, 1);
+  assert.equal(
+    scene.children[0].children[0].material.uniforms.darkness.value,
+    0,
+  );
   api.dispose();
 });
