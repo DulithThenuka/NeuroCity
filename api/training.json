@@ -1,0 +1,434 @@
+[
+  {
+    "demand": 60,
+    "seed": 90001,
+    "incident": "clear",
+    "action": 24,
+    "reward": -42.59,
+    "peak": 63
+  },
+  {
+    "demand": 60,
+    "seed": 90002,
+    "incident": "clear",
+    "action": 24,
+    "reward": -38.94,
+    "peak": 46
+  },
+  {
+    "demand": 60,
+    "seed": 90001,
+    "incident": "clear",
+    "action": 33,
+    "reward": -35.23,
+    "peak": 55
+  },
+  {
+    "demand": 60,
+    "seed": 90002,
+    "incident": "clear",
+    "action": 33,
+    "reward": -32.19,
+    "peak": 40
+  },
+  {
+    "demand": 60,
+    "seed": 90001,
+    "incident": "clear",
+    "action": 42,
+    "reward": -33.59,
+    "peak": 57
+  },
+  {
+    "demand": 60,
+    "seed": 90002,
+    "incident": "clear",
+    "action": 42,
+    "reward": -29.74,
+    "peak": 44
+  },
+  {
+    "demand": 110,
+    "seed": 90001,
+    "incident": "clear",
+    "action": 24,
+    "reward": -43.15,
+    "peak": 99
+  },
+  {
+    "demand": 110,
+    "seed": 90002,
+    "incident": "clear",
+    "action": 24,
+    "reward": -42.44,
+    "peak": 88
+  },
+  {
+    "demand": 110,
+    "seed": 90001,
+    "incident": "clear",
+    "action": 33,
+    "reward": -38.38,
+    "peak": 88
+  },
+  {
+    "demand": 110,
+    "seed": 90002,
+    "incident": "clear",
+    "action": 33,
+    "reward": -36.66,
+    "peak": 77
+  },
+  {
+    "demand": 110,
+    "seed": 90001,
+    "incident": "clear",
+    "action": 42,
+    "reward": -43.08,
+    "peak": 127
+  },
+  {
+    "demand": 110,
+    "seed": 90002,
+    "incident": "clear",
+    "action": 42,
+    "reward": -38.99,
+    "peak": 110
+  },
+  {
+    "demand": 160,
+    "seed": 90001,
+    "incident": "clear",
+    "action": 24,
+    "reward": -54.66,
+    "peak": 155
+  },
+  {
+    "demand": 160,
+    "seed": 90002,
+    "incident": "clear",
+    "action": 24,
+    "reward": -49.96,
+    "peak": 142
+  },
+  {
+    "demand": 160,
+    "seed": 90001,
+    "incident": "clear",
+    "action": 33,
+    "reward": -43.09,
+    "peak": 135
+  },
+  {
+    "demand": 160,
+    "seed": 90002,
+    "incident": "clear",
+    "action": 33,
+    "reward": -41.7,
+    "peak": 135
+  },
+  {
+    "demand": 160,
+    "seed": 90001,
+    "incident": "clear",
+    "action": 42,
+    "reward": -48.84,
+    "peak": 183
+  },
+  {
+    "demand": 160,
+    "seed": 90002,
+    "incident": "clear",
+    "action": 42,
+    "reward": -46.8,
+    "peak": 176
+  },
+  {
+    "demand": 60,
+    "seed": 90001,
+    "incident": "flood",
+    "action": 24,
+    "reward": -42.33,
+    "peak": 63
+  },
+  {
+    "demand": 60,
+    "seed": 90002,
+    "incident": "flood",
+    "action": 24,
+    "reward": -38.88,
+    "peak": 47
+  },
+  {
+    "demand": 60,
+    "seed": 90001,
+    "incident": "flood",
+    "action": 33,
+    "reward": -36.08,
+    "peak": 55
+  },
+  {
+    "demand": 60,
+    "seed": 90002,
+    "incident": "flood",
+    "action": 33,
+    "reward": -33.21,
+    "peak": 40
+  },
+  {
+    "demand": 60,
+    "seed": 90001,
+    "incident": "flood",
+    "action": 42,
+    "reward": -33.21,
+    "peak": 58
+  },
+  {
+    "demand": 60,
+    "seed": 90002,
+    "incident": "flood",
+    "action": 42,
+    "reward": -32.87,
+    "peak": 45
+  },
+  {
+    "demand": 110,
+    "seed": 90001,
+    "incident": "flood",
+    "action": 24,
+    "reward": -47.02,
+    "peak": 98
+  },
+  {
+    "demand": 110,
+    "seed": 90002,
+    "incident": "flood",
+    "action": 24,
+    "reward": -47.56,
+    "peak": 89
+  },
+  {
+    "demand": 110,
+    "seed": 90001,
+    "incident": "flood",
+    "action": 33,
+    "reward": -46.08,
+    "peak": 108
+  },
+  {
+    "demand": 110,
+    "seed": 90002,
+    "incident": "flood",
+    "action": 33,
+    "reward": -45.19,
+    "peak": 96
+  },
+  {
+    "demand": 110,
+    "seed": 90001,
+    "incident": "flood",
+    "action": 42,
+    "reward": -53.82,
+    "peak": 141
+  },
+  {
+    "demand": 110,
+    "seed": 90002,
+    "incident": "flood",
+    "action": 42,
+    "reward": -51.9,
+    "peak": 129
+  },
+  {
+    "demand": 160,
+    "seed": 90001,
+    "incident": "flood",
+    "action": 24,
+    "reward": -63.49,
+    "peak": 164
+  },
+  {
+    "demand": 160,
+    "seed": 90002,
+    "incident": "flood",
+    "action": 24,
+    "reward": -64.2,
+    "peak": 150
+  },
+  {
+    "demand": 160,
+    "seed": 90001,
+    "incident": "flood",
+    "action": 33,
+    "reward": -54.75,
+    "peak": 159
+  },
+  {
+    "demand": 160,
+    "seed": 90002,
+    "incident": "flood",
+    "action": 33,
+    "reward": -57.56,
+    "peak": 161
+  },
+  {
+    "demand": 160,
+    "seed": 90001,
+    "incident": "flood",
+    "action": 42,
+    "reward": -65.83,
+    "peak": 197
+  },
+  {
+    "demand": 160,
+    "seed": 90002,
+    "incident": "flood",
+    "action": 42,
+    "reward": -70.49,
+    "peak": 203
+  },
+  {
+    "demand": 60,
+    "seed": 90001,
+    "incident": "closure",
+    "action": 24,
+    "reward": -73.75,
+    "peak": 96
+  },
+  {
+    "demand": 60,
+    "seed": 90002,
+    "incident": "closure",
+    "action": 24,
+    "reward": -78.32,
+    "peak": 87
+  },
+  {
+    "demand": 60,
+    "seed": 90001,
+    "incident": "closure",
+    "action": 33,
+    "reward": -51.89,
+    "peak": 75
+  },
+  {
+    "demand": 60,
+    "seed": 90002,
+    "incident": "closure",
+    "action": 33,
+    "reward": -54.45,
+    "peak": 70
+  },
+  {
+    "demand": 60,
+    "seed": 90001,
+    "incident": "closure",
+    "action": 42,
+    "reward": -46.7,
+    "peak": 74
+  },
+  {
+    "demand": 60,
+    "seed": 90002,
+    "incident": "closure",
+    "action": 42,
+    "reward": -43.08,
+    "peak": 58
+  },
+  {
+    "demand": 110,
+    "seed": 90001,
+    "incident": "closure",
+    "action": 24,
+    "reward": -126.78,
+    "peak": 177
+  },
+  {
+    "demand": 110,
+    "seed": 90002,
+    "incident": "closure",
+    "action": 24,
+    "reward": -3738.72,
+    "peak": 173
+  },
+  {
+    "demand": 110,
+    "seed": 90001,
+    "incident": "closure",
+    "action": 33,
+    "reward": -92.87,
+    "peak": 169
+  },
+  {
+    "demand": 110,
+    "seed": 90002,
+    "incident": "closure",
+    "action": 33,
+    "reward": -81.4,
+    "peak": 141
+  },
+  {
+    "demand": 110,
+    "seed": 90001,
+    "incident": "closure",
+    "action": 42,
+    "reward": -86.48,
+    "peak": 159
+  },
+  {
+    "demand": 110,
+    "seed": 90002,
+    "incident": "closure",
+    "action": 42,
+    "reward": -79.13,
+    "peak": 136
+  },
+  {
+    "demand": 160,
+    "seed": 90001,
+    "incident": "closure",
+    "action": 24,
+    "reward": -61321.04,
+    "peak": 284
+  },
+  {
+    "demand": 160,
+    "seed": 90002,
+    "incident": "closure",
+    "action": 24,
+    "reward": -64040.06,
+    "peak": 270
+  },
+  {
+    "demand": 160,
+    "seed": 90001,
+    "incident": "closure",
+    "action": 33,
+    "reward": -15421.12,
+    "peak": 209
+  },
+  {
+    "demand": 160,
+    "seed": 90002,
+    "incident": "closure",
+    "action": 33,
+    "reward": -2829.33,
+    "peak": 214
+  },
+  {
+    "demand": 160,
+    "seed": 90001,
+    "incident": "closure",
+    "action": 42,
+    "reward": -2823.06,
+    "peak": 232
+  },
+  {
+    "demand": 160,
+    "seed": 90002,
+    "incident": "closure",
+    "action": 42,
+    "reward": -126.56,
+    "peak": 239
+  }
+]
