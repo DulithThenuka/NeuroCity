@@ -297,6 +297,7 @@ export default function Colombo({ back }) {
         {map && (
           <>
             <Command
+              raw={dataset.raw}
               key={dataset.id}
               {...{ map, settings, set, view, places, panel, toggle, selected }}
             />
@@ -540,9 +541,12 @@ export default function Colombo({ back }) {
             </small>
           )}
         </aside>
-        {settings.Flow && map && panel !== "Traffic" && (
-          <Dashboard map={map} settings={settings} set={set} />
-        )}
+        {settings.Flow &&
+          map &&
+          panel !== "Traffic" &&
+          panel !== "Traffic engine" && (
+            <Dashboard map={map} settings={settings} set={set} />
+          )}
         {selected && (
           <div className="glass inspect">
             <div className="row">

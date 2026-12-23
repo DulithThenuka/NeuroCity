@@ -94,3 +94,62 @@ Traffic shows the percentage of major road length in the heavy band. Move along 
 Environment starts with clearly labeled example values. Load a single station CSV using the example header timestamp,pm25,temperature,humidity. Include an ISO timestamp with timezone, particulate concentration in µg/m³, temperature in Celsius and relative humidity in percent. The browser accepts up to 10,000 unique readings and 1.5 MB. Data stays in memory until you reload, replace the map or leave Colombo. No sensor feed is connected.
 
 Select the clapperboard to visit up to eight named landmarks and high buildings. Each stop lasts 7.5 seconds. Use previous, pause, next, stop or drag the map to take control. The expand icon opens presentation mode with a CSS fallback when fullscreen is unavailable. Escape or the shrink icon exits. Use the Simulation lab for SUMO research.
+
+## Phase 04 — Colombo traffic engine (0.4.0)
+
+Run Start.cmd and open http://127.0.0.1:8000/#colombo. Load the Colombo
+map, open **Traffic engine** (cone icon), select a scenario and run the pair.
+The previous illustrative traffic layer is hidden during replay. Close the
+panel to restore it. Use the scrubber, speed selector and policy tabs to
+inspect both runs at the same second. The ambulance button centers the
+camera on its current position while it is on the road. Vehicles are
+magnified at district zoom. The rest of the command center retains its
+illustrative metrics.
+
+### Method and limits
+
+- Raw Overpass roads from the open map are converted to projected metres
+  and sent to the local API. Shared node IDs define junctions. SUMO
+  netconvert builds a simplified left-hand network, with imported and
+  inferred signals. Missing speed limits default to 50 km/h on major roads
+  or 30 elsewhere. Two-way lane counts are split evenly, minimum one each.
+  No turn-restriction relations, measured flows or real signal plans are
+  included. Map source © OpenStreetMap contributors, ODbL,
+  https://www.openstreetmap.org/copyright.
+- A five-minute trial generates up to 32 fastest free-flow paths between
+  seeded edge pairs, favouring signal approaches. Normal demand releases
+  one car per second for 120 seconds. Rush hour releases four per second
+  from second 30 through 89. An ambulance is scheduled at 15 s on the
+  quickest sampled path. Priority enables SUMO's blue-light device.
+  This is a synthetic trip, without hospital selection or dispatch guidance.
+- A closure removes the selected way in both directions. A crash caps speed
+  there at about 10 km/h for the entire run. Routing happens after network
+  edits. Some ways may carry no sampled trips. Different incident settings
+  may change the sampled trips, so only compare policies within each pair.
+- Each pair shares a route file, vehicle schedule, seed and signal phase
+  structure. Fixed uses static timings. Adaptive uses SUMO gap-based actuated
+  control. Neither policy trains a reinforcement learning model.
+- The queue proxy counts all vehicles below 0.1 m/s each second. Mean stop
+  is total stopped vehicle-seconds divided by entered vehicles, including
+  incomplete trips and excluding pre-entry delays. CO₂ aggregates SUMO
+  mg/s over one-second steps into kg. Totals depend on throughput. Check
+  entered and completed counts before interpreting results. No teleports
+  for long queues. Use multiple seeds before drawing conclusions.
+- Only for local experiments. The engine accepts at most 5,000 ways and
+  80,000 node references, allows one experiment at a time per process,
+  and limits each SUMO subprocess to 90 seconds.
+
+### Repeat an export
+
+Choose **Export experiment** to save input geometry, parameters, hashes and
+summary results. With the project virtual environment active, run from the
+repository root and choose a new output filename each time.
+
+```powershell
+python -m api.paired "$HOME\Downloads\colombo-42.json" "$HOME\Downloads\pairs.csv" --seeds 42 43 44
+```
+
+Omit --seeds to repeat just the exported seed. Keep Python and SUMO versions
+consistent for reproducibility. The CSV contains two rows per seed. Use the
+seed as the pairing key. The CLI checks the map hash and, for the original
+seed, the generated trip hash. No external map request is required.
