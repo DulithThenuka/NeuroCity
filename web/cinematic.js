@@ -87,6 +87,17 @@ void main(){
  rgb*=.65+.35*smoothstep(0.,20.,pos.y);
  rgb+=face*mix(.085*vec3(.65,.78,1.),glass*light*panes,detail)*darkness*(.18+.82*smoothstep(3.,35.,pos.y));
  rgb+=face*detail*panes*vec3(.04,.13,.17)*(1.-darkness);
+ // View-dependent glass, floor bands and aluminium mullions.
+ vec3 eye=normalize(vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]));
+ float grazing=pow(1.-clamp(abs(dot(normal,eye)),0.,1.),3.);
+ vec3 horizon=mix(vec3(.25,.57,.83),vec3(.026,.098,.18),darkness);
+ horizon=mix(horizon,vec3(.86,.31,.16),dusk*.64);
+ float stripe=.6+.4*sin(pos.y*.11+normal.z*7.);
+ float frame=smoothstep(.438,.49,max(border.x,border.y));
+ float tower=face*smoothstep(4.,24.,pos.y);
+ rgb+=tower*horizon*(.12+.58*grazing)*stripe;
+ rgb=mix(rgb,vec3(.025,.055,.085),frame*detail*tower*.84);
+ rgb+=tower*detail*panes*light*glass*darkness*.63;
  gl_FragColor=vec4(rgb,1.);
  #include <colorspace_fragment>
 }`,

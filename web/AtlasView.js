@@ -121,6 +121,33 @@ export function createAtlas(
     return { mesh, ends };
   }
   const blocks = polygons(groups.Buildings, map.buildings, 0, "#517b95", true);
+  // Flatten a copy of the building mesh along a controllable light vector.
+  const shade = new T.Mesh(
+    blocks.mesh.geometry,
+    new T.ShaderMaterial({
+      uniforms: {
+        shift: { value: new T.Vector2() },
+        strength: { value: 0.34 },
+      },
+      side: T.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `uniform vec2 shift;
+   void main(){
+     vec2 floorPos=position.xz+shift*position.y;
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(floorPos.x,.04,floorPos.y,1.);
+   }`,
+      fragmentShader: `uniform float strength;
+   void main(){
+     gl_FragColor=vec4(.014,.036,.072,strength);
+     #include <colorspace_fragment>
+   }`,
+    }),
+  );
+  shade.material.forceSinglePass = true;
+  shade.frustumCulled = false;
+  shade.renderOrder = -2;
+  groups.Buildings.add(shade);
   const parks = polygons(groups.Parks, map.parks, 0.1, "#ffffff");
   const surface = polygons(groups.Water, map.water, 0.2, "#ffffff");
   const mirror = new T.WebGLRenderTarget(1, 1, { depthBuffer: true });
@@ -224,6 +251,23 @@ export function createAtlas(
     highlight = null;
   function update(next) {
     for (const key in groups) groups[key].visible = !!next[key];
+    const angle =
+      (((next.sun ?? 35) + (next.environment === "Sunset" ? 75 : 0)) *
+        Math.PI) /
+      180;
+    const stretch =
+      next.environment === "Sunset"
+        ? 1.9
+        : next.environment === "Night"
+          ? 0.48
+          : 0.76;
+    shade.material.uniforms.shift.value.set(
+      Math.cos(angle) * stretch,
+      Math.sin(angle) * stretch,
+    );
+    shade.material.uniforms.strength.value =
+      next.environment === "Night" ? 0.16 : 0.32;
+    shade.visible = !!next.Shadows;
     if (options.environment !== next.environment || !options.demand) {
       const [ground, tint, park, artery, minor, dark, sunset] =
         palettes[next.environment] || palettes.Night;
@@ -255,12 +299,21 @@ export function createAtlas(
     mirrorDirty = true;
   }
   update(settings);
-  function center(point = [0, 0], zoom = 1, flat = false, instant = false) {
+  function center(
+    point = [0, 0],
+    zoom = 1,
+    flat = false,
+    instant = false,
+    heading = 0,
+    duration = 1350,
+  ) {
     const target = world(point);
     const offset = flat
       ? new T.Vector3(0, 6500, 0.01)
       : new T.Vector3(1900, zoom > 1 ? 2300 : 4000, 3500);
+    offset.applyAxisAngle(new T.Vector3(0, 1, 0), heading);
     flight = {
+      duration,
       start: performance.now(),
       origin: controls.target.clone(),
       delta: camera.position.clone().sub(controls.target),
@@ -344,7 +397,8 @@ export function createAtlas(
       quality.reflection &&
       !options.paused &&
       map.water.length;
-    if (flight) advance(T.MathUtils.clamp((now - flight.start) / 1350, 0, 1));
+    if (flight)
+      advance(T.MathUtils.clamp((now - flight.start) / flight.duration, 0, 1));
     const dt = Math.min(100, now - prev) / 1000;
     if (ripples) uniforms.waveTime.value += dt;
     prev = now;
@@ -454,6 +508,20 @@ export function createAtlas(
       clear();
       center(item.center, 5);
       onSelect(item);
+    },
+    fly: (place, index) => {
+      clear();
+      center(
+        place.center,
+        T.MathUtils.clamp(890 / (place.height + 90), 2.4, 6),
+        false,
+        false,
+        index * 1.13,
+        3100,
+      );
+    },
+    cancelFlight: () => {
+      flight = null;
     },
     reset: () => center(),
     top: () =>
