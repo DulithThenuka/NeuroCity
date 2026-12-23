@@ -249,8 +249,40 @@ export function createAtlas(
     raf,
     prev = 0,
     highlight = null;
+  const vehicles = new T.InstancedMesh(
+    new T.BoxGeometry(1, 1, 1),
+    new T.MeshBasicMaterial(),
+    301,
+  );
+  vehicles.count = 0;
+  vehicles.visible = false;
+  vehicles.frustumCulled = false;
+  scene.add(vehicles);
+  const pose = new T.Object3D(),
+    paint = new T.Color();
+  let fleetRows = null;
+  function drawFleet() {
+    if (!fleetRows) return;
+    const scale = T.MathUtils.clamp(5 / camera.zoom, 1, 5);
+    vehicles.count = fleetRows.length;
+    fleetRows.forEach(([id, x, y, angle, halt], i) => {
+      const size = id === 0 ? scale * 1.5 : scale;
+      pose.position.set(x, 1.1 + size * 0.8, -y);
+      pose.rotation.y = (-angle * Math.PI) / 180;
+      pose.scale.set(size * 1.9, size * 1.6, size * 4.5);
+      pose.updateMatrix();
+      vehicles.setMatrixAt(i, pose.matrix);
+      vehicles.setColorAt(
+        i,
+        paint.set(id === 0 ? "#438aff" : halt ? "#ff755c" : "#4cffe0"),
+      );
+    });
+    vehicles.instanceMatrix.needsUpdate = true;
+    if (vehicles.instanceColor) vehicles.instanceColor.needsUpdate = true;
+  }
   function update(next) {
     for (const key in groups) groups[key].visible = !!next[key];
+    if (vehicles.visible) groups.Flow.visible = false;
     const angle =
       (((next.sun ?? 35) + (next.environment === "Sunset" ? 75 : 0)) *
         Math.PI) /
@@ -391,7 +423,7 @@ export function createAtlas(
   function tick(now) {
     raf = requestAnimationFrame(tick);
     if (now - prev < 1000 / quality.fps - 1 && !dirty) return;
-    const moving = options.Flow && !options.paused;
+    const moving = groups.Flow.visible && !options.paused;
     const ripples =
       options.Water &&
       quality.reflection &&
@@ -403,7 +435,7 @@ export function createAtlas(
     if (ripples) uniforms.waveTime.value += dt;
     prev = now;
     if (!moving && !ripples && !dirty) return;
-    if (options.Flow) {
+    if (groups.Flow.visible) {
       const n = Math.min(quality.lights, cars.length);
       const front = heads.geometry.attributes.position,
         rear = tails.geometry.attributes.position;
@@ -443,6 +475,7 @@ export function createAtlas(
       placeLabels();
     }
     mirrorDirty = false;
+    drawFleet();
     renderer.render(scene, camera);
     dirty = false;
   }
@@ -504,6 +537,13 @@ export function createAtlas(
   return {
     select,
     update,
+    fleet(rows) {
+      fleetRows = rows;
+      vehicles.visible = rows !== null;
+      groups.Flow.visible = !vehicles.visible && !!options.Flow;
+      dirty = true;
+    },
+    focusCar: ([, x, y]) => center([x, y], 12),
     locate: (item) => {
       clear();
       center(item.center, 5);
@@ -543,6 +583,7 @@ export function createAtlas(
         o.geometry?.dispose();
         o.material?.dispose();
       });
+      vehicles.dispose();
       mirror.dispose();
       renderer.dispose();
       canvas.remove();

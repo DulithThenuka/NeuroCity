@@ -1,3 +1,5 @@
+import Trial from "./Trial.jsx";
+import { TrafficCone } from "lucide-react";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   X,
@@ -18,7 +20,14 @@ import {
   Download,
   Upload,
 } from "lucide-react";
-import { heavy, samples, sweep, stops, watchlist, example } from "./telemetry.js";
+import {
+  heavy,
+  samples,
+  sweep,
+  stops,
+  watchlist,
+  example,
+} from "./telemetry.js";
 import { trafficStats } from "./cinematic.js";
 import "./command.css";
 const metricNames = {
@@ -206,6 +215,7 @@ function Environment({ series, store }) {
   );
 }
 export default function Command({
+  raw,
   map,
   settings,
   set,
@@ -308,6 +318,7 @@ export default function Command({
   }
   const pages = [
     ["Traffic", ChartSpline],
+    ["Traffic engine", TrafficCone],
     ["Environment", Wind],
     ["Incidents", Bell],
     ["Layers", Layers],
@@ -349,7 +360,14 @@ export default function Command({
           {full ? <Minimize /> : <Maximize />}
         </button>
       </div>
-      {panel && panel !== "Layers" && (
+      <Trial
+        raw={raw}
+        map={map}
+        view={view}
+        active={panel === "Traffic engine"}
+        close={() => toggle(false)}
+      />
+      {panel && panel !== "Layers" && panel !== "Traffic engine" && (
         <aside className="glass cc-pane">
           <div className="row">
             <h2>{panel}</h2>

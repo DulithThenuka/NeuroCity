@@ -1,0 +1,163 @@
+.atlas .trial {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow: auto;
+}
+.trial fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.trial .cc-tabs {
+  margin: 12px 0;
+}
+.trial small,
+.trial label,
+.trial p {
+  color: #a5bfce;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.trial p[role="alert"] {
+  color: #ff9e82;
+  overflow-wrap: anywhere;
+}
+.trial .tr-pair {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+.atlas .trial :is(select, input[type="number"]) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 7px;
+  color: #e2f2ff;
+  background: #122b3b;
+  border: 1px solid #294254;
+  border-radius: 8px;
+  margin-top: 4px;
+}
+.trial .tr-priority,
+.tr-controls,
+.tr-live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0;
+}
+.trial input {
+  accent-color: #45e1c2;
+}
+.trial input[type="range"] {
+  width: 100%;
+  cursor: pointer;
+}
+.trial .tr-controls select {
+  width: 65px;
+  margin: 0;
+}
+.trial .tr-controls b {
+  margin-right: auto;
+}
+.atlas .trial button:disabled {
+  opacity: 0.45;
+}
+.atlas .trial .tr-go,
+.atlas .trial .tr-save {
+  width: 100%;
+  background: #43e2bf;
+  color: #06232a;
+  font-weight: 700;
+  justify-content: center;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+.atlas .trial .tr-save {
+  background: #163e44;
+  color: #69edd3;
+}
+.tr-live {
+  justify-content: space-between;
+  color: #61ead0;
+}
+.tr-live span {
+  color: #ff9e82;
+}
+.trial table {
+  width: 100%;
+  text-align: right;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin: 14px 0;
+}
+.trial caption {
+  text-align: left;
+  color: #a5bfce;
+}
+.trial :is(th, td) {
+  padding: 6px 0;
+  border-bottom: 1px solid #234050;
+}
+.trial :is(th, td):first-child {
+  text-align: left;
+}
+.trial td:last-child {
+  color: #62e4cb;
+}
+.atlas .trial .cc-tabs button[aria-pressed="true"] {
+  background: #1b3945;
+  color: #57edd1;
+}
+.atlas .trial fieldset label {
+  display: block;
+}
+.atlas .trial fieldset .tr-priority {
+  display: flex;
+}
+.atlas .trial .tr-controls select {
+  width: 64px;
+  flex-shrink: 0;
+}
+.tr-controls b {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.atlas .trial .tr-controls button {
+  padding: 5px;
+}
+.atlas .tr-strip {
+  position: absolute;
+  bottom: 22px;
+  left: max(400px, 50% - 168px);
+  width: 336px;
+  padding: 14px 16px;
+  pointer-events: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.tr-strip div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tr-strip span {
+  color: #adc8d6;
+}
+.tr-strip b {
+  color: #52f1cb;
+}
+.atlas .tr-strip svg {
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin: 8px 0;
+  overflow: visible;
+}
+@media (max-width: 900px) {
+  .atlas .tr-strip {
+    display: none;
+  }
+}
