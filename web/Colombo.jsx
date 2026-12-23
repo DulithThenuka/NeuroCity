@@ -11,7 +11,6 @@ import {
   Download,
   Upload,
   MapPin,
-  PanelLeft,
   Scan,
   Map,
   Plus,
@@ -24,6 +23,7 @@ import {
 import { gps, xy, inside, parseMap } from "./geography";
 import { createAtlas } from "./AtlasView";
 import "./colombo.css";
+import Command from "./Command";
 import { landmarks, trafficStats, profiles } from "./cinematic.js";
 const modes = [
   [Sun, "Day"],
@@ -113,11 +113,15 @@ export default function Colombo({ back }) {
     [busy, working] = useState(true),
     [selected, pick] = useState(null),
     [term, search] = useState(""),
-    [panel, toggle] = useState(() => window.innerWidth > 920);
+    [panel, toggle] = useState(() =>
+      window.innerWidth > 920 ? "Traffic" : false,
+    );
   const prefs = useMemo(preferred, []);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [settings, set] = useState({
     Buildings: true,
+    Shadows: true,
+    sun: 35,
     Roads: true,
     Water: true,
     Parks: true,
@@ -153,7 +157,8 @@ export default function Colombo({ back }) {
   }
   function install(raw, source) {
     const map = parseMap(raw);
-    setData({ raw, map, source });
+    setData({ raw, map, source, id: Date.now() });
+    if (window.innerWidth <= 920) toggle(false);
     pick(null);
     search("");
     warn("");
@@ -178,6 +183,7 @@ export default function Colombo({ back }) {
       if (!res.ok) throw Error(raw.detail || "Map unavailable.");
       install(raw, refresh ? "Downloaded" : "Local cache");
     } catch (e) {
+      toggle("Layers");
       warn(e.message);
     } finally {
       working(false);
@@ -191,6 +197,7 @@ export default function Colombo({ back }) {
     try {
       view.current = createAtlas(host.current, map, pick, settings);
     } catch (e) {
+      toggle("Layers");
       warn(
         "3D view unavailable. Enable WebGL 2 and hardware acceleration. " +
           e.message,
@@ -282,21 +289,17 @@ export default function Colombo({ back }) {
           >
             {Object.keys(profiles).map((p) => (
               <option value={p} key={p}>
-                {p} graphics
+                {p}
               </option>
             ))}
           </select>
         )}
         {map && (
           <>
-            <button
-              className="atlas-toggle glass"
-              aria-label="Toggle layers"
-              onClick={() => toggle(!panel)}
-            >
-              <PanelLeft />
-              Map layers
-            </button>
+            <Command
+              key={dataset.id}
+              {...{ map, settings, set, view, places, panel, toggle, selected }}
+            />
             <div className="tools glass">
               {controls.map(([Icon, label, action]) => (
                 <button key={label} title={label} onClick={action}>
@@ -306,7 +309,7 @@ export default function Colombo({ back }) {
             </div>
           </>
         )}
-        <aside className="glass" hidden={map && !panel}>
+        <aside className="glass" hidden={!!map && panel !== "Layers"}>
           <div className="row">
             <h2>{map ? "District layers" : "Colombo Central"}</h2>
             {map && (
@@ -378,6 +381,7 @@ export default function Colombo({ back }) {
               {[
                 "labels",
                 "smooth",
+                "Shadows",
                 "Buildings",
                 "Roads",
                 "Water",
@@ -402,6 +406,19 @@ export default function Colombo({ back }) {
                   />
                 </label>
               ))}
+              {settings.Shadows && settings.Buildings && (
+                <label className="cc-sun">
+                  Light direction · {settings.sun}°
+                  <input
+                    aria-label="Light direction"
+                    type="range"
+                    min="0"
+                    max="359"
+                    value={settings.sun}
+                    onChange={(e) => set({ ...settings, sun: +e.target.value })}
+                  />
+                </label>
+              )}
               {settings.Junctions && (
                 <small>
                   {map.junctions.length} junctions · {map.signals.length} signal
@@ -523,7 +540,7 @@ export default function Colombo({ back }) {
             </small>
           )}
         </aside>
-        {settings.Flow && map && (
+        {settings.Flow && map && panel !== "Traffic" && (
           <Dashboard map={map} settings={settings} set={set} />
         )}
         {selected && (
@@ -553,7 +570,8 @@ export default function Colombo({ back }) {
                 target="_blank"
                 rel="noreferrer"
               >
-                OSM way {selected.id} · {selected.kind}
+                OSM way {selected.id} ·{" "}
+                {selected.kind === "yes" ? "building" : selected.kind}
               </a>
             )}
           </div>

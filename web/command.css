@@ -1,0 +1,241 @@
+.atlas .cc-rail {
+  left: 16px;
+  top: 18px;
+  display: grid;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 15px;
+}
+.atlas .cc-rail button {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  color: #b2cbdb;
+}
+.cc-rail svg {
+  width: 19px;
+  height: 19px;
+}
+.atlas .cc-rail button:hover,
+.atlas .cc-rail button[aria-pressed="true"] {
+  background: #164345;
+  color: #56f8d2;
+}
+.cc-rail button:nth-child(5) {
+  margin-top: 10px;
+}
+.cc-rail sup {
+  position: absolute;
+  top: 0;
+  right: 1px;
+  border-radius: 15px;
+  min-width: 16px;
+  line-height: 16px;
+  background: #ffb965;
+  color: #182636;
+  font-weight: 700;
+  font-size: 10px;
+}
+.atlas main:has(.cc-rail) aside {
+  left: 82px;
+  top: 18px;
+  max-height: calc(100% - 44px);
+  width: min(306px, calc(100% - 94px));
+  padding: 16px;
+}
+.cc-pane h2 {
+  font-size: 19px;
+}
+.cc-gauge {
+  margin: 18px auto;
+  width: 134px;
+  height: 134px;
+  border-radius: 50%;
+  padding: 9px;
+  background: conic-gradient(#ff9270 var(--value), #233c50 0);
+}
+.cc-gauge div {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #0a1d2b;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.cc-gauge b {
+  font-size: 27px;
+  letter-spacing: -1px;
+}
+.cc-tabs {
+  display: flex;
+  padding: 3px;
+  background: #051522;
+  border-radius: 9px;
+}
+.cc-tabs button {
+  flex: 1;
+  font-size: 12px;
+}
+.cc-plot {
+  background: #0c2437;
+  border: 1px solid #213d51;
+  border-radius: 12px;
+  padding: 11px;
+  margin: 12px 0;
+  position: relative;
+}
+.cc-graph {
+  height: 100px;
+  position: relative;
+  margin: 6px 0;
+}
+.cc-graph svg,
+.cc-graph input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.cc-graph input {
+  opacity: 0;
+  cursor: ew-resize;
+}
+.cc-graph:focus-within {
+  outline: 1px solid var(--mint);
+}
+.cc-plot b {
+  font-size: 18px;
+  color: var(--mint);
+}
+.cc-pane .cc-reading,
+.cc-file {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid #294259;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.cc-file {
+  position: relative;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 8px;
+  color: var(--mint);
+}
+.cc-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.cc-file:focus-within {
+  outline: 1px solid var(--mint);
+}
+.cc-pane,
+.cc-alert span {
+  overflow-wrap: anywhere;
+}
+.cc-alert {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  padding: 5px 0;
+}
+.cc-alert button:first-child {
+  flex: 1;
+  justify-content: start;
+  text-align: left;
+  font-size: 13px;
+}
+.cc-alert small {
+  display: block;
+  margin-top: 2px;
+}
+.cc-tour {
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 94%;
+  display: flex;
+  align-items: center;
+  padding: 10px;
+}
+.cc-tour div {
+  width: 260px;
+  max-width: 40vw;
+}
+.cc-tour small {
+  letter-spacing: 1px;
+  color: var(--mint);
+  font-size: 10px;
+}
+.cc-sun {
+  display: block;
+  padding: 10px 0;
+  color: var(--muted);
+}
+.atlas:has(.present) header,
+.atlas:has(.present) .nc-modes,
+.atlas:has(.present) .nc-quality,
+.atlas:has(.present) .tools,
+.atlas:has(.present) .nc-stats,
+.atlas:has(.cc-tour) .nc-stats,
+.atlas:has(.present) .cc-rail button:nth-child(-n + 4) {
+  display: none;
+}
+.atlas:has(.present) main {
+  height: 100dvh;
+}
+.atlas:has(.present) .cc-rail {
+  opacity: 0.65;
+}
+.atlas:has(.present) .cc-rail:hover {
+  opacity: 1;
+}
+.atlas .nc-pin span {
+  white-space: normal;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) {
+  .atlas .nc-modes {
+    left: auto;
+    right: 175px;
+    transform: none;
+  }
+  .atlas main:has(.cc-rail) aside {
+    top: 74px;
+    max-height: calc(100% - 100px);
+  }
+}
+@media (max-width: 760px) {
+  .atlas .cc-rail {
+    left: 6px;
+    top: 9px;
+    gap: 2px;
+    padding: 4px;
+  }
+  .atlas .nc-modes {
+    right: 100px;
+  }
+  .atlas main:has(.cc-rail) aside {
+    left: 62px;
+    width: calc(100% - 74px);
+    max-width: 320px;
+  }
+  .atlas .cc-tour button {
+    padding: 6px;
+  }
+  .atlas .cc-tour strong {
+    font-size: 12px;
+  }
+  .atlas .cc-tour {
+    padding: 6px;
+  }
+  .atlas main:has(aside:not([hidden])) .tools {
+    display: none;
+  }
+}

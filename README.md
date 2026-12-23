@@ -84,3 +84,13 @@ Frame rates are targets, not measured guarantees. Reflections use a mirrored bui
 The floating dashboard measures the demo layer. Mean speed is weighted by major road length. The coloured percentages use the same road lengths. Junction counts cover the whole map. Demo cars loop within individual road ways and ignore turn restrictions. They do not represent live observations or simulated SUMO trips. Use the separate Simulation lab for controller experiments.
 
 To verify, switch environments, change quality and check the water, use the landmark list, change demo load, pause traffic, and return to the simulation lab. Run node --test web/cinematic.test.js web/geography.test.js web/network.test.js for automated checks.
+
+## Phase 03.3 · Colombo command center
+
+The left rail opens Traffic, Environment, Incidents and Layers. Click the active tool again to collapse the panel. Change the light direction in Layers to move the building shadows. Shadows project onto the ground plane and the facade highlights approximate reflected sky. The lighting controls are artistic.
+
+Traffic shows the percentage of major road length in the heavy band. Move along the demand chart to change the illustrative map load. The chart compares loads, not past observations. Incidents shows the eight longest heavy road ways, supports acknowledgement and lets you flag selected points for local review. These alerts and flags are session-only and never send notifications to authorities.
+
+Environment starts with clearly labeled example values. Load a single station CSV using the example header timestamp,pm25,temperature,humidity. Include an ISO timestamp with timezone, particulate concentration in µg/m³, temperature in Celsius and relative humidity in percent. The browser accepts up to 10,000 unique readings and 1.5 MB. Data stays in memory until you reload, replace the map or leave Colombo. No sensor feed is connected.
+
+Select the clapperboard to visit up to eight named landmarks and high buildings. Each stop lasts 7.5 seconds. Use previous, pause, next, stop or drag the map to take control. The expand icon opens presentation mode with a CSS fallback when fullscreen is unavailable. Escape or the shrink icon exits. Use the Simulation lab for SUMO research.
