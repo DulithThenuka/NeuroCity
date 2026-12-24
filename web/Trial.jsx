@@ -172,6 +172,9 @@ export default function Trial({ raw, map, view, active, close }) {
         <small>
           SUMO 1.24 · {graph.roads.length.toLocaleString()} OSM ways · Simulated
         </small>
+        <a href="#research" style={{ color: "#57e8c4", fontWeight: 600 }}>
+          Open AI Research Lab →
+        </a>
         <fieldset disabled={busy}>
           <div className="cc-tabs">
             {["Normal", "Rush hour"].map((x, i) => (

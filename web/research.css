@@ -1,0 +1,366 @@
+.rl {
+  min-height: 100dvh;
+  background: #071421;
+  color: #e4f0f9;
+  font:
+    14px/1.5 Inter,
+    "Segoe UI",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.rl :is(button, a, select, input) {
+  font: inherit;
+}
+.rl :is(a, button) {
+  text-decoration: none;
+}
+.rl-top,
+.rl-between,
+.rl-flex,
+.rl h2,
+.rl-top span,
+.rl-upload,
+.rl-tabs,
+.rl-key {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.rl-top,
+.rl-between {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.rl-top {
+  padding: 15px 26px;
+  border-bottom: 1px solid #21364a;
+  background: #071522;
+}
+.rl-top .brand {
+  font-size: 21px;
+  font-weight: 700;
+}
+.rl-top span,
+.rl-top a:last-child {
+  color: #74ecd4;
+}
+.rl-body {
+  display: grid;
+  grid-template-columns: 278px minmax(0, 1fr);
+  max-width: 1700px;
+  margin: auto;
+}
+.rl-controls {
+  background: #0b1b2a;
+  padding: 24px 18px;
+  min-height: calc(100dvh - 67px);
+  border-right: 1px solid #213448;
+}
+.rl h2,
+.rl h1 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.35px;
+}
+.rl h1 {
+  font-size: clamp(24px, 2.2vw, 34px);
+  letter-spacing: -1.1px;
+}
+.rl p,
+.rl small,
+.rl label {
+  color: #a2b8ca;
+  line-height: 1.55;
+}
+.rl small,
+.rl label {
+  font-size: 12px;
+}
+.rl form {
+  gap: 13px;
+  margin: 19px 0;
+  padding-bottom: 19px;
+  border-bottom: 1px solid #243c50;
+}
+.rl form button,
+.rl .rl-upload,
+.rl-results button:not(.rl-cards button),
+.rl-results a.primary {
+  background: #163248;
+  border-radius: 8px;
+  font-size: 13px;
+  padding: 9px 12px;
+  color: #d0e6f7;
+  cursor: pointer;
+}
+.rl .rl-upload {
+  position: relative;
+  overflow: hidden;
+}
+.rl .rl-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.rl form button.primary,
+.rl-results a.primary {
+  background: #46e7c0;
+  color: #05282a;
+  font-weight: 700;
+}
+.rl .rl-flex {
+  flex-wrap: wrap;
+}
+.rl .rl-flex > * {
+  flex: 1;
+  white-space: nowrap;
+}
+.rl-cols,
+.rl-grid,
+.rl-cards {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rl-cols {
+  gap: 10px;
+}
+.rl input[type="number"],
+.rl select {
+  padding: 8px;
+  background: #102538;
+  border: 1px solid #244158;
+  color: #e5f8ff;
+  font-size: 13px;
+}
+.rl input[type="range"] {
+  padding: 0;
+  width: 100%;
+}
+.rl-file {
+  overflow-wrap: anywhere;
+  color: #6ae6cf;
+}
+.rl-file small,
+.rl-log small {
+  display: block;
+}
+.rl-log {
+  max-height: 320px;
+  overflow: auto;
+  margin-top: 10px;
+}
+.rl-log button {
+  font-size: 12px;
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+}
+.rl-log button[aria-pressed="true"],
+.rl .rl-tabs button[aria-pressed="true"] {
+  background: #173d44;
+  color: #5ef5d3;
+}
+.rl-results {
+  padding: 28px clamp(14px, 2.5vw, 44px);
+  min-width: 0;
+}
+.rl-results > p {
+  margin: 4px 0 18px;
+}
+.rl-tabs {
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.rl .rl-tabs button {
+  background: transparent;
+  color: #b1c9da;
+}
+.rl-cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 23px;
+}
+.rl-box,
+.rl-cards button {
+  border: 1px solid #233b4e;
+  background: #0d2031;
+  border-radius: 14px;
+  padding: 17px;
+  min-width: 0;
+}
+.rl-cards button {
+  display: block;
+  text-align: left;
+  color: #e5f1f9;
+  padding: 15px;
+}
+.rl-cards button[aria-pressed="true"],
+.rl-cards button:hover {
+  border-color: var(--tone);
+  background: #102939;
+}
+.rl-cards span {
+  color: var(--tone);
+  font-weight: 600;
+}
+.rl-cards em {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+  margin-right: 8px;
+}
+.rl-cards strong {
+  font-size: 27px;
+  line-height: 1.2;
+  margin-top: 12px;
+}
+.rl-cards button div {
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+  color: #9db4c8;
+}
+.rl-cards button div:first-of-type {
+  border-top: 1px solid #233b4e;
+  margin: 11px 0 4px;
+  padding-top: 10px;
+}
+.rl-cards b {
+  color: #dfedf7;
+}
+.rl-grid {
+  margin: 13px 0;
+}
+.rl-stack {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.rl-map {
+  width: 100%;
+  height: 415px;
+  background: #081828;
+  border-radius: 10px;
+  cursor: crosshair;
+  margin: 12px 0;
+}
+.rl-between i {
+  display: inline-block;
+  width: 64px;
+  height: 7px;
+  background: linear-gradient(90deg, #23374a, #ef6045, #ffe68a);
+  border-radius: 6px;
+}
+.rl .rl-credit {
+  display: block;
+  text-align: right;
+  color: #8daabb;
+  font-size: 10px;
+  padding: 4px 0 0;
+}
+.rl-key {
+  font-size: 11px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.rl-key span:last-child {
+  margin-left: auto;
+}
+.rl-plot svg {
+  width: 100%;
+  height: 125px;
+  cursor: crosshair;
+}
+.rl-plot {
+  margin-bottom: 8px;
+}
+.rl-scroll {
+  overflow: auto;
+  max-height: 380px;
+}
+.rl table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.rl :is(td, th) {
+  padding: 10px;
+  border-bottom: 1px solid #223b51;
+}
+.rl th {
+  color: #9cb4ca;
+  font-weight: 500;
+}
+.rl :is(td, th):first-child {
+  text-align: left;
+}
+.rl .rl-alert {
+  color: #ffb674;
+  overflow-wrap: anywhere;
+}
+.rl progress {
+  width: 100%;
+  margin: 14px 0;
+  accent-color: #46e7c0;
+}
+.rl-results > .rl-box {
+  margin: 14px 0;
+}
+.rl-intro {
+  padding: 8vh 0;
+  max-width: 900px;
+  margin: auto;
+}
+.rl-intro > svg {
+  width: 50px;
+  height: 50px;
+  color: var(--mint);
+}
+@media (max-width: 1180px) {
+  .rl-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+  .rl-grid {
+    grid-template-columns: 1fr;
+  }
+  .rl-map {
+    height: 340px;
+  }
+}
+@media (max-width: 760px) {
+  .rl-body {
+    display: block;
+  }
+  .rl-controls {
+    min-height: 0;
+    border-right: 0;
+  }
+  .rl-log {
+    max-height: 125px;
+  }
+  .rl-top span {
+    display: none;
+  }
+  .rl-top {
+    padding: 12px;
+  }
+  .rl .rl-results {
+    padding: 16px;
+  }
+  .rl-cards {
+    gap: 8px;
+  }
+  .rl-cards button {
+    padding: 10px;
+  }
+  .rl-cards strong {
+    font-size: 21px;
+  }
+}
