@@ -271,6 +271,13 @@ function App() {
           </button>
         </nav>
         <div className="actions">
+          <a
+            href="#research"
+            title="AI Research Lab"
+            aria-label="AI Research Lab"
+          >
+            <BrainCircuit />
+          </a>
           <button
             title="Run history"
             aria-label="Run history"
@@ -833,4 +840,20 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+const Research = React.lazy(() => import("./Research.jsx"));
+function Shell() {
+  const [lab, setLab] = useState(location.hash === "#research");
+  useEffect(() => {
+    const sync = () => setLab(location.hash === "#research");
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  return lab ? (
+    <React.Suspense fallback={<p>Opening research lab…</p>}>
+      <Research />
+    </React.Suspense>
+  ) : (
+    <App />
+  );
+}
+createRoot(document.getElementById("root")).render(<Shell />);

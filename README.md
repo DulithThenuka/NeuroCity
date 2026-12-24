@@ -153,3 +153,86 @@ Omit --seeds to repeat just the exported seed. Keep Python and SUMO versions
 consistent for reproducibility. The CSV contains two rows per seed. Use the
 seed as the pairing key. The CLI checks the map hash and, for the original
 seed, the generated trip hash. No external map request is required.
+
+## Phase 05 — AI Traffic Intelligence & Research Lab (0.5.0)
+
+Run Start.cmd with Python 3.12 and Node 22.12+ and open
+http://127.0.0.1:8000/#research. Keep the local server running.
+Select **Local map** for the server's Colombo cache, or **Import JSON**
+for a Phase 04 experiment, a raw Overpass file or a study spec.json.
+Imported trial settings carry over. Raw maps default to normal demand,
+clear roads and ambulance priority. **Train & evaluate** runs two training
+episodes per training seed and four evaluation episodes per test seed.
+The default pilot trains on 42–44 and tests on 101–103 when start seed is 42.
+Tests must be disjoint from training. Use a new seed range for a final test
+after exploring the validation results.
+
+### How the study works
+
+- The original five-minute trial, topology and demand generator are reused.
+  All four controllers receive the same SUMO seed and route file for each
+  evaluation seed. Check the trip hashes in evaluation.csv. The service
+  uses a separate TraCI connection for each episode. Short startup retries
+  while SUMO opens its socket can appear in the console.
+- Fixed uses the generated static plans. Actuated uses SUMO's detector
+  logic. Q-learning and DQN share a policy across junctions within each
+  algorithm. At entry to a green phase with traffic, a policy chooses
+  10, 20 or 35 remaining seconds. SUMO retains phase order and clearance
+  states. Empty approaches retain the default schedule. Lane groups with
+  any green movement count as green. These simplified plans have no
+  real-world safety validation.
+- State uses stopped and total vehicle counts on green and other inbound
+  lanes, divided by 12 and clipped at 1. Q-learning bins each feature
+  into four levels (256 states), with learning rate 0.15. DQN uses NumPy,
+  two ReLU layers (32 and 16 units), a 6,000-transition replay buffer,
+  batches of 32 every four transitions, clipped gradients and a target
+  network copied every 200 transitions. Training exploration is
+  max(0.10, 0.75 × (1 − episode index / training seeds)), starting at
+  index zero. Evaluation freezes weights and disables exploration.
+- Local reward is minus the sum of incoming stopped vehicle-seconds and
+  CO₂ weight times incoming CO₂ in units of 10 g, divided by 100.
+  Discount is 0.9 per 20 seconds. Zero weight removes the CO₂ term.
+  The objective is a local proxy. Whole-network outcomes can move in a
+  different direction. Report all baselines, including unfavorable runs.
+- The 30-second congestion forecast is a ridge regression on the training
+  episodes only. Inputs include current queue, 10 s and 20 s lags and
+  simulation time. Queue means network-wide vehicles below 0.1 m/s.
+  Held-out MAE is compared with the last known count. Hover on charts to
+  inspect samples. Select a policy and seed to inspect the spatial map.
+  Map cells total stopped vehicle-seconds over 300 seconds in 125 m squares.
+  Glow radii are illustrative. Hover or touch a cell for its numeric value.
+- Primary endpoints are cumulative stopped seconds per entered vehicle and
+  total simulated kg CO₂ over 300 seconds. Report arrivals and entry delay
+  too. Combined delay per scheduled trip adds seconds waiting to enter.
+  Trips still running at 300 s are censored. Distinguish these endpoints
+  from journey duration and real-world ambient air quality.
+
+### Statistical analysis
+
+Each seed is one matched observation. Compare Q and DQN with each baseline
+on both endpoints, using AI minus baseline. With at least three seeds the
+lab reports 95% percentile bootstrap intervals (10,000 seed resamples) and
+two-sided sign-flip tests on mean differences. The null requires exchangeable
+signs, with independent paired differences across seeds. Enumerate all signs
+through 14 seeds, then use 20,000 sampled assignments with a plus-one
+correction. Holm adjusts the eight p-values. Intervals are unadjusted.
+Small pilots are exploratory. The tests condition on the trained policies
+and one network. Repeat training separately and validate on calibrated
+demand before generalizing. Avoid selecting the best agent on final test data.
+
+### Files and recovery
+
+Results live under .neurocity/studies in the local project and are ignored
+by Git. **Load model** selects a completed study's saved JSON weights and
+original scenario for evaluation. It does not resume gradient updates.
+**Dataset** exports model.json, scenario, complete results, training,
+evaluation, forecast and paired CSVs. For offline transfer to another
+installation, extract a trusted study dataset's spec.json, result.json and
+model.json into a new folder under .neurocity/studies named with 32 lowercase
+hex digits and refresh History. Model files contain numbers, not executables.
+The archive contains map geometry. Preserve the OSM attribution if sharing.
+
+Use one local API worker. Only one research study runs at a time. Stopping
+takes effect between episodes. An interrupted study is marked stopped after
+a restart. Historical records remain until removed from the local folder.
+The application has no remote access controls. Keep it bound to localhost.
