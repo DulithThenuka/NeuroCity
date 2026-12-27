@@ -841,6 +841,7 @@ function App() {
   );
 }
 const Research = React.lazy(() => import("./Research.jsx"));
+const Hybrid = React.lazy(() => import("./Hybrid.jsx"));
 const Optimize = React.lazy(() => import("./Optimize.jsx"));
 function Shell() {
   const [lab, setLab] = useState(location.hash);
@@ -849,9 +850,15 @@ function Shell() {
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
-  return ["#research", "#optimize"].includes(lab) ? (
+  return ["#research", "#optimize", "#hybrid"].includes(lab) ? (
     <React.Suspense fallback={<p>Opening research lab…</p>}>
-      {lab === "#optimize" ? <Optimize /> : <Research />}
+      {lab === "#hybrid" ? (
+        <Hybrid />
+      ) : lab === "#optimize" ? (
+        <Optimize />
+      ) : (
+        <Research />
+      )}
     </React.Suspense>
   ) : (
     <App />

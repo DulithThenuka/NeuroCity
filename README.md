@@ -259,3 +259,28 @@ Paired differences are agent minus baseline. The dashboard uses 10,000 percentil
 Pause after an episode, then use History to resume. After an interruption the unfinished episode reruns. Keep the same code and SUMO version. Checkpoints in .neurocity/optimization include replay, targets, weights and random states. Export study includes results, CSV tables, trial, model weights and validation ranking. The local replay checkpoint stays on disk. Phase 05 histories remain separate.
 
 Run python -m unittest -v, node --test web/*.test.js and npm --prefix web run build to check the project.
+
+## Phase 05.2 · Hybrid signal intelligence
+
+Open [Hybrid PPO](http://127.0.0.1:8000/#hybrid) with a single local server. Import the supplied colombo52.json to reuse study 1b376663's network or use Local map. Import reads the road trial and scenario. Set training and test seeds separately. All traffic and results are simulated.
+
+| Plan | Training seeds | Held-out seeds | Episodes |
+| --- | --- | --- | --- |
+| Pilot | 11000–11001 and 11002–11003 | 17000–17002 | 31 |
+| Full study | 21000–21099, 21100–21199 and 21200–21299 | 31000–31049 | 900 |
+
+Train each independent initialization on its own disjoint traffic sequence. Each repetition uses the first seed of its range for the NumPy generator. Freeze weights after the last episode. Each test seed reuses one trips.xml and simulator seed for three baselines and three variants per repetition. The same deterministic baselines run once per traffic seed. Never tune on held-out results. If you change the protocol after seeing them, choose new ranges. The server rejects overlap within a study. It does not reserve seeds across studies.
+
+### Decision rule
+
+SUMO controls phase order. At most once per green, after at least three elapsed steps and within two seconds of the scheduled switch, check occupied approaches and remaining green headroom. Block extensions when a receiving lane has a stopped vehicle and occupancy reaches 80% of estimated storage (lane length divided by 7.5 m, rounded down with a minimum of one). This is a spillback proxy. The demand gate checks competing queues, traffic on the served lanes and directly connected downstream greens. The hybrid can leave actuated timing alone or request up to five extra seconds based on queue size and receiving greens. Reported added seconds are requests, not measured changes against a counterfactual.
+
+Cyclic max pressure compares the current pressure with the maximum green-phase pressure and extends only a positive maximizing phase. Pressure sums upstream halted counts minus mean downstream halted counts with equal served turn shares. This constrained variant preserves phase order. Gate off removes the demand filter. Local only masks downstream features and coordination while retaining the spillback check. These are inference-time ablations of the same learned weights.
+
+The CPU controller uses a Bernoulli linear actor with a pressure-informed initial bias and linear critic, clipped PPO updates (0.2), entropy bonus (0.01), five passes, minibatches up to 64 and generalized advantage estimation (lambda 0.95, discount 0.96 per 15 seconds). Per junction, each action accrues local halted vehicle-seconds plus weighted CO₂ in mg / 10000, a quarter of downstream halted seconds and a 0.25 extension penalty. Reward is negative cost / 25. Evaluation extends at probability ≥ 0.5. No test updates occur.
+
+### Interpretation and recovery
+
+Each episode lasts 300 seconds. Stopped time divides by entered vehicles. Interpret total CO₂ with arrivals and entry delay because incomplete journeys affect totals. Average repeats within traffic seed before pairing. Report Hybrid minus each comparator, 95% percentile bootstrap intervals (10000 draws), paired two-sided sign flips (exact through 14 seeds, otherwise 20000 samples) and Holm correction across 15 tests. Intervals condition on trained models. Use the Interventions tab to check variation across repetitions. Avoid comparing old DDQN numbers on different seeds as a paired test.
+
+Use Pause after episode and Resume checkpoint in History. Completed episodes, RNG and weights persist under .neurocity/hybrid. An interrupted episode repeats on resume. Keep code and SUMO versions unchanged. Export study includes models, raw episodes, per-seed means and paired tests. The SVG buttons export editable figures. The normal-demand targets are exploratory. This software is for simulation research only.

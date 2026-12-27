@@ -118,14 +118,16 @@ def predict(q, w):
     ]
 
 
-def inference(rows, agents=("Q", "DQN"), metrics=("wait", "kg")):
+def inference(
+    rows, agents=("Q", "DQN"), metrics=("wait", "kg"), bases=("Fixed", "Actuated")
+):
     """Two-sided paired randomization, percentile bootstrap and Holm family."""
     rng = np.random.default_rng(502)
     groups = {r["seed"]: {} for r in rows}
     for row in rows:
         groups[row["seed"]][row["policy"]] = row
     out = []
-    for ai, base, metric in product(agents, ("Fixed", "Actuated"), metrics):
+    for ai, base, metric in product(agents, bases, metrics):
         d = np.asarray([p[ai][metric] - p[base][metric] for p in groups.values()])
         n = len(d)
         item = dict(

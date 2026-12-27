@@ -17,8 +17,8 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def episode(folder, seed, policy, agent=None, epsilon=0, weight=1):
-    mode = "adaptive" if policy in ("Actuated", "Dueling") else "fixed"
+def episode(folder, seed, policy, agent=None, epsilon=0, weight=1, controller=None):
+    mode = "adaptive" if controller or policy in ("Actuated", "Dueling") else "fixed"
     port = getFreeSocketPort()
     cmd = [
         "sumo",
@@ -39,7 +39,7 @@ def episode(folder, seed, policy, agent=None, epsilon=0, weight=1):
     c = None
     try:
         c = traci.connect(port, proc=proc, numRetries=50, waitBetweenRetries=0.1)
-        return observe(c, folder, seed, policy, agent, epsilon, weight)
+        return observe(c, folder, seed, policy, agent, epsilon, weight, controller)
     finally:
         if c is not None:
             try:
@@ -53,7 +53,7 @@ def episode(folder, seed, policy, agent=None, epsilon=0, weight=1):
             proc.wait(timeout=10)
 
 
-def observe(c, folder, seed, policy, agent, epsilon, weight):
+def observe(c, folder, seed, policy, agent, epsilon, weight, controller):
     start = time.monotonic()
     lane_owner = {}
     signals = {}
@@ -74,6 +74,8 @@ def observe(c, folder, seed, policy, agent, epsilon, weight):
             c.trafficlight.subscribe(
                 k, [tc.TL_CURRENT_PHASE, tc.TL_RED_YELLOW_GREEN_STATE]
             )
+    if controller:
+        controller.subscribe(c)
     anchor = c.junction.getIDList()[0]
     c.junction.subscribeContext(
         anchor,
@@ -101,6 +103,7 @@ def observe(c, folder, seed, policy, agent, epsilon, weight):
         counts = Counter()
         stopped = Counter()
         total = 0
+        lane_mg = Counter()
         current = {}
         oldest = Counter()
         for vehicle, v in cars.items():
@@ -112,6 +115,10 @@ def observe(c, folder, seed, policy, agent, epsilon, weight):
             if halt:
                 x, y = v[tc.VAR_POSITION]
                 heat[int(x // 125), int(y // 125)] += 1
+            if controller:
+                counts[lane] += 1
+                stopped[lane] += halt
+                lane_mg[lane] += mg
             if lane in lane_owner:
                 counts[lane] += 1
                 stopped[lane] += halt
@@ -129,6 +136,8 @@ def observe(c, folder, seed, policy, agent, epsilon, weight):
         q.append(total)
         wait += total
         backlog += max(0, due - len(seen))
+        if controller:
+            controller.step(c, t, counts, stopped, lane_mg)
         if not agent:
             continue
         for k, sub in sorted(c.trafficlight.getAllSubscriptionResults().items()):

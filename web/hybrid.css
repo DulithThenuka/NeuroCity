@@ -1,0 +1,59 @@
+.hy .hy-fig > svg {
+  width: 100%;
+  height: auto;
+  max-height: 385px;
+  display: block;
+  margin: 14px auto 0;
+}
+.hy-pick {
+  margin: 18px 0;
+}
+.hy .rl-top a {
+  color: #8cebd7;
+}
+.hy .rl-top .brand {
+  color: #e4f0f9;
+}
+.hy .rl-tabs {
+  flex-wrap: wrap;
+}
+.hy .rl-logs {
+  min-width: 0;
+}
+.hy .rl-cards strong {
+  display: inline-block;
+}
+.hy .rl-results select {
+  max-width: 100%;
+}
+.hy .rl-box {
+  min-width: 0;
+}
+.hy .rl-file small {
+  margin-top: 4px;
+}
+.hy .op-grid {
+  grid-template-columns: minmax(0, 1.9fr) minmax(270px, 1fr);
+}
+.hy .op-bar {
+  margin-top: 20px;
+}
+@media (max-width: 1140px) {
+  .hy .op-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 620px) {
+  .hy .rl-cards {
+    grid-template-columns: 1fr;
+  }
+  .hy .rl-fig {
+    overflow-x: auto;
+  }
+  .hy .hy-fig {
+    overflow-x: auto;
+  }
+  .hy .hy-fig > svg {
+    min-width: 520px;
+  }
+}
