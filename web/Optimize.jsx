@@ -229,7 +229,8 @@ function Results({ study }) {
         {study.lights} signals ·{" "}
         {study.splits.map((s, i) => (
           <span key={i}>
-            {i > 0 ? " · " : ""}{["Train", "Validate", "Test"][i]} {s[0]}–{s.at(-1)}
+            {i > 0 ? " · " : ""}
+            {["Train", "Validate", "Test"][i]} {s[0]}–{s.at(-1)}
           </span>
         ))}
       </p>
@@ -586,6 +587,9 @@ export default function Optimize() {
           <Activity />
           RL Optimization
         </span>
+        <a href="#hybrid">
+          <Activity /> Hybrid PPO
+        </a>
         <a href="#research">
           <ArrowLeft />
           Research Lab
@@ -598,7 +602,7 @@ export default function Optimize() {
               <SlidersHorizontal />
               Study setup
             </h2>
-            <small>v0.5.1</small>
+            <small>v0.5.2</small>
           </div>
           <form
             onSubmit={(e) => {
