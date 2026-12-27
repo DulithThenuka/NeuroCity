@@ -236,3 +236,26 @@ Use one local API worker. Only one research study runs at a time. Stopping
 takes effect between episodes. An interrupted study is marked stopped after
 a restart. Historical records remain until removed from the local folder.
 The application has no remote access controls. Keep it bound to localhost.
+
+## Phase 05.1 · RL optimization
+
+Open [Optimization](http://127.0.0.1:8000/#optimize) after Start.cmd, or follow the link in the Research Lab. Load the cached Colombo map or import spec.json from an exported study. Import takes the trial, including demand and start seed. Choose the training plan separately. Runs are local to this server. Use one Uvicorn worker.
+
+| Plan | Training seeds per model | Validation seeds per candidate | Held-out traffic seeds | SUMO episodes |
+|---|---:|---:|---:|---:|
+| Pilot | 3 | 2 | 4 | 29 |
+| Full study | 50 | 10 | 30 | 350 |
+
+With start seed 42 the full plan trains on 42–91, tunes on 2000–2009 and tests on 6000–6029. The server rejects overlap within a study. Keep the test set untouched during tuning. Use fresh ranges if the same test set influenced later design decisions. These are traffic seeds for a single training sequence, not independent replications of neural network initialization. Repeat entire studies with new seeds to measure training variability.
+
+Each 300-second episode uses synthetic demand on a converted road network. The original DQN trains on the same traffic seeds as each candidate. The new shared policy acts on occupied approaches at green phase changes. It may delegate to SUMO actuated control or request 5, 10 or 18 seconds of remaining green. SUMO retains phase order. The original DQN uses a fixed-time base. Comparisons measure whole controllers, so differences cannot be attributed to architecture alone.
+
+The ten inputs cover halted and present vehicles on green and other lanes, two maximum consecutive stop durations, two group differences, green lane count and episode progress. Local reward adds 2 per observed exit from a controlled approach, subtracts stopped vehicle-seconds and subtracts CO₂ in mg times weight / 10000. Divide the result by 100. Approach exits are a proxy for movement, not completed trips. The exploration rate adapts to training scores. Double DQN selects actions online and evaluates with frozen target weights. A dueling network combines value and mean-centered advantages. Replay uses proportional TD error priorities, importance weights and a 4096-transition buffer.
+
+The search compares two or three predefined combinations of learning rate, discount and replay exponent. Frozen candidates rank by lowest mean validation score. For N scheduled trips the score is (halted vehicle-seconds + entry backlog vehicle-seconds + 20 × weight × total CO₂ kg) / N + 60 × (1 − arrivals / N). The test compares only the winner, original DQN, fixed and actuated signals on identical trip files per seed. Stopped time divides by entered vehicles. Inspect throughput and backlog alongside emissions because unfinished journeys may reduce total emissions. The historical thresholds are descriptive targets for normal demand.
+
+Paired differences are agent minus baseline. The dashboard uses 10,000 percentile bootstrap resamples, two-sided sign flips (exact through 14 pairs, otherwise 20,000 samples) and Holm adjustment across 12 tests. Small pilots are exploratory. Neither these simulations nor their parameters are validated for real signal operation.
+
+Pause after an episode, then use History to resume. After an interruption the unfinished episode reruns. Keep the same code and SUMO version. Checkpoints in .neurocity/optimization include replay, targets, weights and random states. Export study includes results, CSV tables, trial, model weights and validation ranking. The local replay checkpoint stays on disk. Phase 05 histories remain separate.
+
+Run python -m unittest -v, node --test web/*.test.js and npm --prefix web run build to check the project.

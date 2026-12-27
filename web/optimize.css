@@ -1,0 +1,70 @@
+.op-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(310px, 1fr);
+  gap: 15px;
+  margin: 12px 0;
+}
+.op-chart svg {
+  width: 100%;
+  height: 150px;
+  cursor: crosshair;
+}
+.op-chart input {
+  width: 100%;
+  margin: 8px 0;
+}
+.op-bar {
+  font-size: 12px;
+  color: #b7d4e4;
+  margin-top: 16px;
+}
+.op-bar > div:last-child {
+  background: #1b374a;
+  height: 7px;
+  border-radius: 8px;
+  margin-top: 6px;
+}
+.op-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+}
+.op-delta,
+.op-targets {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  background: #0e2b34;
+  color: #8aebd9;
+  border: 1px solid #214950;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.op-targets {
+  background: #091a29;
+  margin: 14px 0;
+  border-color: #20394c;
+}
+.op-targets b {
+  display: block;
+}
+.op .rl-controls {
+  min-height: calc(100dvh - 80px);
+}
+.op .rl-scroll {
+  max-height: 540px;
+}
+.op .rl-controls form {
+  gap: 11px;
+}
+.op .rl-results small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1140px) {
+  .op-grid {
+    grid-template-columns: 1fr;
+  }
+}
