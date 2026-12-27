@@ -8,6 +8,7 @@ import numpy as np
 import traci
 import traci.constants as tc
 from sumolib.miscutils import getFreeSocketPort
+from .dueling import Dueling, DURATIONS
 from .engine import Trial, network, demand
 from .learning import ACTIONS, Agent, inference, train_forecast, predict
 
@@ -17,7 +18,7 @@ def digest(path):
 
 
 def episode(folder, seed, policy, agent=None, epsilon=0, weight=1):
-    mode = "adaptive" if policy == "Actuated" else "fixed"
+    mode = "adaptive" if policy in ("Actuated", "Dueling") else "fixed"
     port = getFreeSocketPort()
     cmd = [
         "sumo",
@@ -59,6 +60,10 @@ def observe(c, folder, seed, policy, agent, epsilon, weight):
     last = {}
     pending = {}
     cost = defaultdict(float)
+    advanced = isinstance(agent, Dueling)
+    overrides = 0
+    previous = {}
+    age = {}
     updates = 0
     if agent:
         for k in sorted(c.trafficlight.getIDList()):
@@ -96,7 +101,9 @@ def observe(c, folder, seed, policy, agent, epsilon, weight):
         counts = Counter()
         stopped = Counter()
         total = 0
-        for v in cars.values():
+        current = {}
+        oldest = Counter()
+        for vehicle, v in cars.items():
             lane = v[tc.VAR_LANE_ID]
             halt = v[tc.VAR_SPEED] < 0.1
             mg = v[tc.VAR_CO2EMISSION]
@@ -109,6 +116,16 @@ def observe(c, folder, seed, policy, agent, epsilon, weight):
                 counts[lane] += 1
                 stopped[lane] += halt
                 cost[lane_owner[lane]] += halt + weight * mg / 10000
+                if advanced:
+                    current[vehicle] = lane_owner[lane]
+                    age[vehicle] = age.get(vehicle, 0) + 1 if halt else 0
+                    oldest[lane] = max(oldest[lane], age[vehicle])
+        if advanced:
+            for vehicle, owner in previous.items():
+                if current.get(vehicle) != owner:
+                    cost[owner] -= 2
+                    age.pop(vehicle, None)
+            previous = current
         q.append(total)
         wait += total
         backlog += max(0, due - len(seen))
@@ -129,14 +146,30 @@ def observe(c, folder, seed, policy, agent, epsilon, weight):
                 for values in (stopped, counts)
                 for group in (green, red)
             )
+            occupied = any(s)
+            if advanced:
+                s += tuple(
+                    min(1, max((oldest[l] for l in group), default=0) / 60)
+                    for group in (green, red)
+                )
+                s += (s[0] - s[1], s[2] - s[3], min(len(green) / 8, 1), t / 300)
             if k in pending and epsilon:
                 state, a, then = pending.pop(k)
-                agent.learn(state, a, -cost[k] / 100, s, t - then)
+                agent.learn(
+                    state,
+                    a,
+                    -cost[k] / 100,
+                    None if advanced and not occupied else s,
+                    t - then,
+                )
             cost[k] = 0
-            if not any(s):
+            if not occupied:
                 continue
             a = agent.act(s, epsilon)
-            c.trafficlight.setPhaseDuration(k, ACTIONS[a])
+            duration = DURATIONS[a] if advanced else ACTIONS[a]
+            if duration is not None:
+                c.trafficlight.setPhaseDuration(k, duration)
+                overrides += 1
             updates += 1
             if epsilon:
                 pending[k] = (s, a, t)
@@ -156,6 +189,7 @@ def observe(c, folder, seed, policy, agent, epsilon, weight):
         backlog=backlog,
         burden=round((wait + backlog) / scheduled, 4),
         decisions=updates,
+        overrides=overrides,
         queue=q,
         heat=[[x, y, n] for (x, y), n in sorted(heat.items())],
     )

@@ -1,6 +1,7 @@
 """Local, single-worker research queue. Artifacts are plain JSON and CSV."""
 
 from datetime import datetime, timezone
+import time
 import csv, io, json, threading, uuid, zipfile
 from pathlib import Path
 from typing import Annotated
@@ -28,7 +29,14 @@ class Plan(BaseModel):
 def write(path, value):
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(value, allow_nan=False), encoding="utf8")
-    tmp.replace(path)
+    for attempt in range(6):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:
+            if attempt == 5:
+                raise
+            time.sleep(0.05 * (attempt + 1))
 
 
 def read(path):
