@@ -284,3 +284,28 @@ The CPU controller uses a Bernoulli linear actor with a pressure-informed initia
 Each episode lasts 300 seconds. Stopped time divides by entered vehicles. Interpret total CO₂ with arrivals and entry delay because incomplete journeys affect totals. Average repeats within traffic seed before pairing. Report Hybrid minus each comparator, 95% percentile bootstrap intervals (10000 draws), paired two-sided sign flips (exact through 14 seeds, otherwise 20000 samples) and Holm correction across 15 tests. Intervals condition on trained models. Use the Interventions tab to check variation across repetitions. Avoid comparing old DDQN numbers on different seeds as a paired test.
 
 Use Pause after episode and Resume checkpoint in History. Completed episodes, RNG and weights persist under .neurocity/hybrid. An interrupted episode repeats on resume. Keep code and SUMO versions unchanged. Export study includes models, raw episodes, per-seed means and paired tests. The SVG buttons export editable figures. The normal-demand targets are exploratory. This software is for simulation research only.
+
+## Phase 05.3 · PPO policy recovery
+
+Start the local server once and open [PPO recovery](http://127.0.0.1:8000/#recovery). Import colombo52.json from the setup archive for the same road snapshot as the reference pilot. Local map uses the current cache. Import reads trial data only. Previous experiments remain under their own tabs. No additional Python packages are required.
+
+| Plan | Training | Validation | Held-out traffic | SUMO runs |
+|---|---|---|---|---:|
+| Pilot | 41000–41001 | 43000–43001 | 45000–45003 | 22 |
+| Full study | 51000–51299 in three independent blocks of 100 | 53000–53009 | 55000–55049 | 930 |
+
+Each training seed runs twice, once under actuated control and once with sampled PPO actions. Each validation seed runs one baseline and four candidates per repetition. Each test seed runs one baseline and one frozen policy per repetition. Runs within each seed use the same trip file and simulator seed. Do not reuse the held-out ranges to tune future changes. The overlap check applies within one study. Keep one server worker. Pause after an episode or resume from History. A checkpoint contains the current random states, agents, snapshots, records and pending training reference trace. An unfinished episode repeats after interruption.
+
+### Controller and learning
+
+The actor and critic each have a 24-unit tanh hidden layer. Inputs cover halted counts, traffic volume, queue imbalance, elapsed and remaining green time, downstream stops, approaching emissions and spillback. The action mask always permits delegation. The controller may request one change per green near its end, adding up to five seconds with available downstream space or cutting up to three seconds for opposing queues. It preserves SUMO phase order and respects min/max green limits. SUMO may leave no legal shortening window. Requested seconds are not measured causal time savings.
+
+For each junction and interval between decisions, training reward is (actuated cost − policy cost) / 20. Each second of approach cost is halted vehicles plus CO₂ weight × mg / 10000. The counterfactual is a separate same-demand actuated simulation. It estimates a whole-policy comparison and cannot isolate a single action's causal effect after trajectories diverge. PPO uses four passes, minibatches up to 64, ratio clipping at 0.2, GAE lambda 0.95 and discount 0.96 per 15 seconds. The entropy coefficient moves toward 85% of the available actions' maximum entropy and stays within 0.005–0.25.
+
+### Model selection and inference
+
+Compare midpoint and final weights at confidence thresholds 0.42 and 0.56 using validation seeds alone. If the most probable action misses the threshold, retain actuated timing. Each repetition minimizes mean paired change in entry-inclusive delay + weight × change in total CO₂ kg − 0.5 × change in arrivals. Ties favor fewer interventions. This is a weighted preference, not a hard guarantee of higher throughput or lower wait. Selection freezes before test demand generation.
+
+For each test seed average the repetitions before computing neural minus actuated outcomes. Paired tests use 10,000 percentile bootstrap resamples and two-sided sign flips (exact through 14 pairs, else 20,000 draws). Holm adjustment covers three metrics. Inference is conditional on the trained policies. Stopped time uses entered vehicles. Read emissions alongside completed trips and backlog. The dashboard shows probability mass before thresholding, actual decisions and flags near-zero or above-90% intervention. These are diagnostics, not targets.
+
+Export study includes the selected models, selection ranking, settings, episode records, seed means and paired tests. The included pilot 9d9a321f is exploratory. PPO extended 1,130 of 1,192 eligible windows, with no eligible shortening windows. Mean stopped time rose 4.35 s and arrivals fell 2.75 despite 0.58 kg lower CO₂. All adjusted p-values were 0.375. No superiority claim is justified. This simulator has no connection to real-world signal hardware.

@@ -1,3 +1,4 @@
+from .recovery_api import router as recovery_router
 from .hybrid_api import router as hybrid_router
 from .optimization_api import router as optimization_router
 from .lab import router as lab_router
@@ -14,11 +15,12 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.gzip import GZipMiddleware
 from .model import Scenario, compare, predict
 
-app = FastAPI(title="NeuroCity", version="0.5.2")
+app = FastAPI(title="NeuroCity", version="0.5.3")
 app.include_router(colombo_router)
 app.include_router(engine_router)
 app.include_router(optimization_router)
 app.include_router(hybrid_router)
+app.include_router(recovery_router)
 app.include_router(lab_router)
 app.add_middleware(GZipMiddleware, minimum_size=2048)
 slots = BoundedSemaphore(2)

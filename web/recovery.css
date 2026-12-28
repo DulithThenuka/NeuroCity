@@ -1,0 +1,39 @@
+.rc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 18px 0;
+}
+.rc-grid strong {
+  font-size: 31px;
+  display: block;
+  margin: 8px 0;
+}
+.rc .op-delta b {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.rc-plot {
+  margin: 16px 0;
+}
+.rc-plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 7px 0;
+}
+.rc .rl-tabs {
+  margin: 15px 0;
+}
+.rc .rl-box {
+  margin-bottom: 12px;
+}
+.rc .rl-box h2 {
+  margin-bottom: 8px;
+}
+@media (max-width: 900px) {
+  .rc-grid {
+    grid-template-columns: 1fr;
+  }
+}
