@@ -48,10 +48,10 @@ class Config(BaseModel):
         )
 
 
-def rank(rows, i):
+def rank(rows, i, policy="Neural"):
     groups = {}
     for r in rows:
-        if r["stage"] == "validation" and r["repeat"] == i and r["policy"] == "Neural":
+        if r["stage"] == "validation" and r["repeat"] == i and r["policy"] == policy:
             groups.setdefault((r["epoch"], r["threshold"]), []).append(r)
     return sorted(
         [
@@ -68,7 +68,7 @@ def rank(rows, i):
     )
 
 
-def summarize(rows):
+def summarize(rows, policy="Neural"):
     groups = {}
     for r in rows:
         if r["stage"] == "test":
@@ -84,10 +84,11 @@ def summarize(rows):
         )
         for (p, s), g in groups.items()
     ]
-    return paired, inference(paired, ("Neural",), METRICS, ("Actuated",))
+    return paired, inference(paired, (policy,), METRICS, ("Actuated",))
 
 
-def run(cfg, out, notify):
+def run(cfg, out, notify, *, model=Neural, controller=Recovery, policy="Neural",
+        thresholds=THRESHOLDS, selector=rank, version="0.5.3"):
     key = hashlib.sha256(
         json.dumps(cfg.model_dump(), sort_keys=True).encode()
     ).hexdigest()
@@ -95,16 +96,16 @@ def run(cfg, out, notify):
     state = (
         lab.read(ck)
         if ck.exists()
-        else dict(version="0.5.3", key=key, models={}, records=[], snap={})
+        else dict(version=version, key=key, models={}, records=[], snap={})
     )
-    if state["key"] != key or state["version"] != "0.5.3":
+    if state["key"] != key or state["version"] != version:
         raise ValueError("Study settings changed")
     rows = state["records"]
     models = state["models"]
     snap = state["snap"]
     reps = range(1, cfg.repeats + 1)
     agents = {
-        i: Neural(cfg.train_start + (i - 1) * cfg.train, models.get(str(i)))
+        i: model(cfg.train_start + (i - 1) * cfg.train, models.get(str(i)))
         for i in reps
     }
     epochs = (cfg.train // 2, cfg.train)
@@ -117,7 +118,7 @@ def run(cfg, out, notify):
         (
             "validation",
             cfg.valid_start + j,
-            [(i, e, t) for i in reps for e in epochs for t in THRESHOLDS],
+            [(i, e, t) for i in reps for e in epochs for t in thresholds],
         )
         for j in range(cfg.validation)
     )
@@ -132,7 +133,7 @@ def run(cfg, out, notify):
         for stage, seed, policies in schedule:
             if stage == "test":
                 if "selection" not in state:
-                    state["selection"] = {str(i): rank(rows, i) for i in reps}
+                    state["selection"] = {str(i): selector(rows, i, policy) for i in reps}
                     lab.write(out / "selection.json", state["selection"])
                 policies = [
                     (int(i), g[0]["epoch"], g[0]["threshold"])
@@ -145,7 +146,7 @@ def run(cfg, out, notify):
             trips = digest(f / "trips.xml")
             for i, e, t in [(0, 0, 0)] + policies:
                 count += 1
-                name = "Neural" if i else "Actuated"
+                name = policy if i else "Actuated"
                 if count <= len(rows):
                     r = rows[count - 1]
                     if (r["trips"], r["repeat"], r["epoch"], r["threshold"]) != (
@@ -166,8 +167,8 @@ def run(cfg, out, notify):
                 )
                 train = stage == "train"
                 if i:
-                    a = agents[i] if train else Neural(0, snap[f"{i}-{e}"])
-                    ctl = Recovery(
+                    a = agents[i] if train else model(0, snap[f"{i}-{e}"])
+                    ctl = controller(
                         top, cfg.weight, a, t, state["trace"] if train else None
                     )
                 else:
@@ -222,11 +223,11 @@ def run(cfg, out, notify):
                 )
                 rows.append(r)
                 lab.write(ck, state)
-        paired, stats = summarize(rows)
+        paired, stats = summarize(rows, policy)
         lab.write(
             out / "model.json",
             dict(
-                version="0.5.3",
+                version=version,
                 key=key,
                 selected={
                     i: dict(config=g[0], agent=snap[i + "-" + str(g[0]["epoch"])])

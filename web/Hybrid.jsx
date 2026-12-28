@@ -584,6 +584,7 @@ export function StudyPage({
   Results,
   Log,
   neural = false,
+  residual = false,
 }) {
   const call = (path, body) => request(url, path, body);
   const [items, list] = useState([]),
@@ -712,8 +713,9 @@ export function StudyPage({
         </a>
         <span>
           <Activity />
-          {neural ? "PPO recovery" : "Hybrid control"}
+          {residual ? "Residual RL" : neural ? "PPO recovery" : "Hybrid control"}
         </span>
+        {residual ? <a href="#recovery">PPO recovery</a> : neural ? <a href="#residual">Residual RL</a> : null}
         {neural ? (
           <a href="#hybrid">Hybrid control</a>
         ) : (
@@ -731,7 +733,7 @@ export function StudyPage({
               <SlidersHorizontal />
               Study setup
             </h2>
-            <small>v0.5.3</small>
+            <small>v0.5.4</small>
           </div>
           <form
             onSubmit={(e) => {
@@ -804,12 +806,12 @@ export function StudyPage({
               {field(
                 "Train start",
                 "train_start",
-                neural ? 40000 : 10000,
+                residual ? 60000 : neural ? 40000 : 10000,
                 99000,
               )}
               {neural && field("Validation seeds", "validation", 2, 30)}
-              {neural && field("Validation start", "valid_start", 40000, 99000)}
-              {field("Test start", "test_start", neural ? 40000 : 10000, 99000)}
+              {neural && field("Validation start", "valid_start", residual ? 60000 : 40000, 99000)}
+              {field("Test start", "test_start", residual ? 60000 : neural ? 40000 : 10000, 99000)}
               {field("Test seeds", "test", 3, 100)}
             </div>
             <label>
@@ -915,6 +917,20 @@ export function StudyPage({
               </div>
               <Log rows={data.records || []} />
             </>
+          ) : residual ? (
+            <div className="rl-intro">
+              <FlaskConical />
+              <h1>When is a timing change worth it?</h1>
+              <p>Load Colombo to compare small green adjustments with the same trips under actuated control.</p>
+              <div className="rc-grid">
+                {[
+                  ["01 · Learn", "Explore legal actions and measure the next 12 seconds of queue and emissions costs."],
+                  ["02 · Validate", "Compare two checkpoints and two gain margins. Keep actuated timing if none improves cost."],
+                  ["03 · Test", "Freeze each selection and compare delay, CO₂ and arrivals on fresh traffic seeds."]
+                ].map(([title, desc]) => <div key={title} className="rl-box"><h2>{title}</h2><p>{desc}</p></div>)}
+              </div>
+              <p>Pilot · 22 runs　 Full study · 930 runs</p>
+            </div>
           ) : neural ? (
             <div className="rl-intro">
               <FlaskConical />
