@@ -212,7 +212,7 @@ function Plot({ study, metric, base, forest = false }) {
     </div>
   );
 }
-function Table({ heads, rows }) {
+export function Table({ heads, rows }) {
   return (
     <div className="rl-scroll">
       <table>
@@ -553,7 +553,7 @@ function Results({ study }) {
     </>
   );
 }
-async function call(path = "", body) {
+async function request(url, path = "", body) {
   const r = await fetch(
     url + path,
     body
@@ -574,6 +574,18 @@ async function call(path = "", body) {
   return x;
 }
 export default function Hybrid() {
+  return <StudyPage {...{ url, presets, budget, overlaps, Results, Log }} />;
+}
+export function StudyPage({
+  url,
+  presets,
+  budget,
+  overlaps,
+  Results,
+  Log,
+  neural = false,
+}) {
+  const call = (path, body) => request(url, path, body);
   const [items, list] = useState([]),
     [id, open] = useState(""),
     [data, store] = useState(null),
@@ -700,8 +712,13 @@ export default function Hybrid() {
         </a>
         <span>
           <Activity />
-          Hybrid control
+          {neural ? "PPO recovery" : "Hybrid control"}
         </span>
+        {neural ? (
+          <a href="#hybrid">Hybrid control</a>
+        ) : (
+          <a href="#recovery">PPO recovery</a>
+        )}
         <a href="#research">
           <ArrowLeft />
           Research Lab
@@ -714,7 +731,7 @@ export default function Hybrid() {
               <SlidersHorizontal />
               Study setup
             </h2>
-            <small>v0.5.2</small>
+            <small>v0.5.3</small>
           </div>
           <form
             onSubmit={(e) => {
@@ -782,10 +799,17 @@ export default function Hybrid() {
               ))}
             </div>
             <div className="rl-cols">
-              {field("Seeds per rep", "train", 1, 150)}
-              {field("Repetitions", "repeats", 2, 5)}
-              {field("Train start", "train_start", 10000, 99000)}
-              {field("Test start", "test_start", 10000, 99000)}
+              {field("Seeds per rep", "train", neural ? 2 : 1, 150)}
+              {field("Repetitions", "repeats", neural ? 1 : 2, 5)}
+              {field(
+                "Train start",
+                "train_start",
+                neural ? 40000 : 10000,
+                99000,
+              )}
+              {neural && field("Validation seeds", "validation", 2, 30)}
+              {neural && field("Validation start", "valid_start", 40000, 99000)}
+              {field("Test start", "test_start", neural ? 40000 : 10000, 99000)}
               {field("Test seeds", "test", 3, 100)}
             </div>
             <label>
@@ -801,7 +825,7 @@ export default function Hybrid() {
             </label>
             {overlap && (
               <small className="rl-alert">
-                Choose disjoint training and test seeds.
+                Choose non-overlapping seed ranges.
               </small>
             )}
             <button
@@ -837,6 +861,7 @@ export default function Hybrid() {
               <button
                 key={x.id}
                 onClick={() => {
+                  store(null);
                   open(x.id);
                   bump((n) => n + 1);
                   warn("");
@@ -890,6 +915,17 @@ export default function Hybrid() {
               </div>
               <Log rows={data.records || []} />
             </>
+          ) : neural ? (
+            <div className="rl-intro">
+              <FlaskConical />
+              <h1>Can PPO improve actuated timing?</h1>
+              <p>
+                Load Colombo or import a study specification. Each training
+                episode has an actuated replay. Validation selects the
+                checkpoint and confidence threshold before testing.
+              </p>
+              <p>Pilot · 22 runs　 Full study · 930 runs</p>
+            </div>
           ) : (
             <div className="rl-intro">
               <FlaskConical />

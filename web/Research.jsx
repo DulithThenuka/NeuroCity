@@ -607,6 +607,9 @@ export default function Research() {
         <span>
           <BrainCircuit /> AI Research Lab
         </span>
+        <a href="#recovery">
+          <BrainCircuit /> PPO recovery
+        </a>
         <a href="#hybrid">
           <BrainCircuit /> Hybrid PPO
         </a>
@@ -624,7 +627,7 @@ export default function Research() {
               <SlidersHorizontal />
               Study setup
             </h2>
-            <small>v0.5.2</small>
+            <small>v0.5.3</small>
           </div>
           <form onSubmit={submit}>
             <div className="rl-flex">
