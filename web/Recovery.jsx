@@ -11,7 +11,9 @@ import {
   total,
 } from "./recovery.js";
 import "./recovery.css";
+import { residualPlans, intersections } from "./residual.js";
 const url = "/api/recovery";
+const residualUrl = "/api/residual";
 const fmt = (x) => (x == null ? "—" : x.toFixed(2));
 const sign = (x) => (x > 0 ? "+" : "") + fmt(x);
 const pct = (x) => (x == null ? "—" : (x * 100).toFixed(1) + "%");
@@ -136,27 +138,50 @@ function Log({ rows }) {
     </>
   );
 }
-function Results({ study: s }) {
+function Actions({rows}) {
+  const n = total(rows,"decisions");
+  return <div className="rl-box">
+    <h2>Action availability</h2>
+    <small>Chosen actions out of {n} decisions</small>
+    {["hold","extend","shorten"].map((k,i) => {
+      const count = total(rows,k);
+      const legal = i ? total(rows, "can_"+k) : n;
+      return <div className="op-bar" key={k}>
+        <div className="rl-between"><span>{["Keep actuated","Extend","Shorten"][i]}</span>
+        <b>{count} / {legal} legal</b></div>
+        <div><i style={{background:tones[i],width:pct(legal ? count/legal : 0)}}/></div>
+      </div>
+    })}
+    <p>{total(rows,"checks")} green checks · {total(rows,"blocked")} with spillback</p>
+    <small>Shortening blocked on {total(rows,"no_red")} checks without a stopped red queue,
+      {" "}{total(rows,"too_late")} with insufficient time and {total(rows,"minimum")} at minimum green.</small>
+  </div>
+}
+function ResidualResults(props) { return <Results {...props} residual /> }
+function Results({ study: s, residual = false }) {
+  const PolicyChart = residual ? Actions : Probs;
+  const label = residual ? "Residual" : "Neural PPO";
   const [tab, set] = useState("Overview"),
     [rep, R] = useState(1),
     [measure, M] = useState("delta");
   const c = s.config,
     test = s.records.filter((r) => r.stage === "test" && r.repeat),
     train = s.records.filter((r) => r.stage === "train" && r.repeat === rep);
-  const p = s.paired.filter((r) => r.policy === "Neural"),
+  const p = s.paired.filter((r) => r.policy === (residual ? "Residual" : "Neural")),
     a = s.paired.filter((r) => r.policy === "Actuated");
   const changes = total(test, "overrides"),
     n = total(test, "decisions"),
     diff = p.map((r, i) => r.wait - a[i].wait);
   const options = Object.entries(s.selection);
+  const fallback = residual ? options.filter(([,g]) => g[0].threshold < 0).length : 0;
   return (
     <div className="rc">
       <div className="rl-between">
         <div>
           <small>HELD-OUT EVALUATION　 /　 {s.id.slice(0, 8)}</small>
-          <h1>PPO policy recovery</h1>
+          <h1>{residual ? "Residual signal control" : "PPO policy recovery"}</h1>
         </div>
-        <a className="primary" href={url + "/" + s.id + "/export"}>
+        <a className="primary" href={(residual ? residualUrl : url) + "/" + s.id + "/export"}>
           <Download />
           Export study
         </a>
@@ -167,7 +192,7 @@ function Results({ study: s }) {
         Test {c.test_start}–{c.test_start + c.test - 1}
       </p>
       <div className="rl-tabs">
-        {["Overview", "Training", "Selection", "Paired tests", "Episodes"].map(
+        {["Overview", ...(residual ? ["Signals"] : []), "Training", "Selection", "Paired tests", "Episodes"].map(
           (k) => (
             <button key={k} onClick={() => set(k)} aria-pressed={tab === k}>
               {k}
@@ -180,10 +205,16 @@ function Results({ study: s }) {
           Pilot · {c.test} held-out seeds. Treat differences as exploratory.
         </p>
       )}
-      {!changes && (
+      {fallback > 0 && (
+        <p className="rl-alert">
+          Actuated fallback in {fallback} of {options.length} repetitions.
+          No candidate in those repetitions lowered validation cost. See Selection for changes and scores.
+        </p>
+      )}
+      {!changes && !fallback && (
         <p className="rl-alert">
           {diagnose(test)}. Check available actions and threshold selection
-          before attributing performance to PPO.
+          before attributing performance to the learned policy.
         </p>
       )}
       {tab === "Overview" ? (
@@ -227,7 +258,7 @@ function Results({ study: s }) {
             <div className="rl-box">
               <h2>Stopped time by test seed</h2>
               <Trace
-                caption="Neural PPO minus actuated · seconds · lower is better"
+                caption={label + " minus actuated · seconds · lower is better"}
                 points={diff}
               />
               <p>
@@ -236,7 +267,7 @@ function Results({ study: s }) {
                 {diff.filter((v) => !v).length}
               </p>
             </div>
-            <Probs rows={test} />
+            <PolicyChart rows={test} />
           </div>
           <div className="rl-box">
             <h2>Intervention effectiveness</h2>
@@ -267,6 +298,12 @@ function Results({ study: s }) {
             </small>
           </div>
         </>
+      ) : tab === "Signals" ? (
+        <div className="rl-box">
+          <h2>Intersection activity</h2>
+          <p>Held-out decisions across repetitions, ordered by opportunity count. Only signals with eligible actions appear.</p>
+          <Table heads={["SUMO ID","Decisions","Keep","Extend","Shorten","Legal +","Legal −"]} rows={intersections(test)} />
+        </div>
       ) : tab === "Training" ? (
         <>
           <div className="rl-between">
@@ -288,9 +325,10 @@ function Results({ study: s }) {
             >
               {Object.entries({
                 delta: "Δ stop (s)",
-                loss: "Critic MSE",
+                loss: residual ? "Return MSE" : "Critic MSE",
+                ...(residual ? {overrides:"Changes"} : {
                 entropy: "Entropy",
-                beta: "Entropy coefficient",
+                beta: "Entropy coefficient"}),
                 score: "Δ weighted cost",
               }).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -307,7 +345,7 @@ function Results({ study: s }) {
                 points={train.map((r) => r[measure] ?? 0)}
               />
             </div>
-            <Probs rows={train} />
+            <PolicyChart rows={train} />
           </div>
           <div className="rl-box">
             <Table
@@ -315,17 +353,14 @@ function Results({ study: s }) {
                 "Epoch",
                 "Seed",
                 "Δ stop",
-                "Entropy",
-                "β after update",
-                "Critic MSE",
+                ...(residual ? ["Legal +","Legal −","Return MSE"] : ["Entropy","β after update","Critic MSE"]),
                 "Changes",
               ]}
               rows={train.map((r) => [
                 r.epoch,
                 r.seed,
                 sign(r.delta),
-                fmt(r.entropy),
-                r.beta.toFixed(4),
+                ...(residual ? [r.can_extend,r.can_shorten] : [fmt(r.entropy),r.beta.toFixed(4)]),
                 fmt(r.loss),
                 r.overrides,
               ])}
@@ -337,13 +372,13 @@ function Results({ study: s }) {
           <h2>Validation leaderboard</h2>
           <p>
             Lowest average change in weighted cost wins within each repetition.
-            Ties favor fewer changes. Test outcomes are excluded.
+            Ties favor fewer changes. {residual && "A candidate must beat zero cost change or the controller keeps actuated timing."} Test outcomes are excluded.
           </p>
           <Table
             heads={[
               "Rep",
               "Checkpoint",
-              "Threshold",
+              residual ? "Gain margin" : "Threshold",
               "Δ cost",
               "Δ stop (s)",
               "Changes",
@@ -352,8 +387,8 @@ function Results({ study: s }) {
             rows={options.flatMap(([i, g]) =>
               g.map((r, j) => [
                 i,
-                r.epoch,
-                pct(r.threshold),
+                residual && r.threshold < 0 ? "—" : r.epoch,
+                residual ? (r.threshold < 0 ? "Actuated fallback" : fmt(r.threshold)) : pct(r.threshold),
                 fmt(r.score),
                 sign(r.delta),
                 r.changes,
@@ -369,7 +404,7 @@ function Results({ study: s }) {
         </div>
       ) : tab === "Paired tests" ? (
         <div className="rl-box">
-          <h2>Neural PPO − actuated</h2>
+          <h2>{label} − actuated</h2>
           <Table
             heads={[
               "Outcome",
@@ -394,7 +429,7 @@ function Results({ study: s }) {
           <Table
             heads={[
               "Seed",
-              "PPO (s)",
+              label + " (s)",
               "Actuated (s)",
               "Δ stop (s)",
               "Δ CO₂ (kg)",
@@ -414,7 +449,9 @@ function Results({ study: s }) {
     </div>
   );
 }
-export default function Recovery() {
+export default function Recovery({residual = false}) {
+  if (residual) return <StudyPage neural residual url={residualUrl} presets={residualPlans}
+    Results={ResidualResults} {...{budget, overlaps, Log}} />;
   return (
     <StudyPage neural {...{ url, presets, budget, overlaps, Results, Log }} />
   );

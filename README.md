@@ -309,3 +309,44 @@ Compare midpoint and final weights at confidence thresholds 0.42 and 0.56 using 
 For each test seed average the repetitions before computing neural minus actuated outcomes. Paired tests use 10,000 percentile bootstrap resamples and two-sided sign flips (exact through 14 pairs, else 20,000 draws). Holm adjustment covers three metrics. Inference is conditional on the trained policies. Stopped time uses entered vehicles. Read emissions alongside completed trips and backlog. The dashboard shows probability mass before thresholding, actual decisions and flags near-zero or above-90% intervention. These are diagnostics, not targets.
 
 Export study includes the selected models, selection ranking, settings, episode records, seed means and paired tests. The included pilot 9d9a321f is exploratory. PPO extended 1,130 of 1,192 eligible windows, with no eligible shortening windows. Mean stopped time rose 4.35 s and arrivals fell 2.75 despite 0.58 kg lower CO₂. All adjusted p-values were 0.375. No superiority claim is justified. This simulator has no connection to real-world signal hardware.
+
+## Phase 05.4 · Residual signal control
+
+Start with Start.cmd and open http://127.0.0.1:8000/#residual. Import spec.json
+from a previous study to reuse its road network, or load the cached map.
+Confirm demand, priority and incident settings. Run Pilot first (22 episodes).
+Full study runs 930 episodes with three independent training blocks (71000–71299),
+ten validation seeds (73000–73009) and 50 paired traffic seeds (75000–75049).
+Pilot seeds are 61000–61001, 63000–63001 and 65000–65003 respectively.
+Keep test seeds reserved when tuning. The API checks disjoint ranges within each
+study. Checkpoints, history and exports live under .neurocity/residual.
+
+### Method and interpretation
+
+This is a short-horizon contextual bandit over SUMO actuated signals. Each
+training opportunity samples uniformly among keep and feasible changes. Separate
+linear ridge models (penalty 8) predict the next 12 seconds of local savings
+versus a matched actuated trace, using stopped vehicles plus weight × CO₂ mg / 10000
+per second. Same-signal observations do not overlap. Other signals can interact,
+so the local target is a proxy. Inference requires eight observations each of
+keep and the candidate action. Change timing only if the predicted gain over keep
+exceeds the chosen margin. There is no minimum intervention quota.
+
+Changes request at most two seconds within phase limits. Extensions require demand,
+at most two seconds left and no detected spillback. Shortening requires a stopped
+red queue and at least one second left after the change. Some actuated programs
+provide no shortening opportunity. Checks count sampled signal-seconds.
+Legal counts refer to eligible decisions. Requested durations may differ from
+actual green time. Use only for simulation.
+
+Validation compares midpoint and final models at gain margins 0 and 0.5. It
+minimizes mean change in entry-inclusive delay plus weight × change in kg CO₂
+minus 0.5 × change in arrivals. Ties prefer fewer changes. A nonnegative best
+score selects actuated fallback (threshold -1). This weighted objective does
+not guarantee individual targets. Check arrivals and emissions separately.
+Only held-out runs enter paired inference. Repetitions are averaged per seed.
+Bootstrap intervals condition on the trained policies. No actions or identical
+outcomes do not establish policy equivalence. Export includes signals.csv,
+episode rows, per-seed means, paired tests and the selected models. The sites
+arrays in result.json contain decisions, keep, extend, shorten, legal extensions
+and legal shortenings in that order.

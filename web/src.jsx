@@ -851,9 +851,11 @@ function Shell() {
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
-  return ["#research", "#optimize", "#hybrid", "#recovery"].includes(lab) ? (
+  return ["#research", "#optimize", "#hybrid", "#recovery", "#residual"].includes(lab) ? (
     <React.Suspense fallback={<p>Opening research lab…</p>}>
-      {lab === "#recovery" ? (
+      {lab === "#residual" ? (
+        <Recovery key="residual" residual />
+      ) : lab === "#recovery" ? (
         <Recovery />
       ) : lab === "#hybrid" ? (
         <Hybrid />
