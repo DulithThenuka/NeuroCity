@@ -602,7 +602,7 @@ export default function Optimize() {
               <SlidersHorizontal />
               Study setup
             </h2>
-            <small>v0.5.4</small>
+            <small>v0.5.4.1</small>
           </div>
           <form
             onSubmit={(e) => {

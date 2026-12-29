@@ -350,3 +350,31 @@ outcomes do not establish policy equivalence. Export includes signals.csv,
 episode rows, per-seed means, paired tests and the selected models. The sites
 arrays in result.json contain decisions, keep, extend, shorten, legal extensions
 and legal shortenings in that order.
+
+## Phase 05.4.1 — Signal timing audit
+
+Open http://127.0.0.1:8000/#timing after starting the app. Select Local map
+or import the spec.json from a prior study. Pilot runs two seeds from 81000.
+The 10-seed preset starts at 82000. Each seed uses identical trips under
+actuated control, extension-only and shortening-only probes. No training
+occurs. History and resumable checkpoints use .neurocity/timing.
+The UI and API display 0.5.4.1. The npm version is 0.5.4+timing.1.
+
+The map counts signal-seconds, not distinct phases. With demand, at most
+12 seconds left and a green indication, the first applicable shortening
+block is counted. A stopped competing queue, one second of remaining green
+after the cut, minimum duration and no projected approach are required.
+Moving vehicles at 1 m/s or faster are projected to their lane end over
+four seconds at constant speed. This is a demand proxy without turning intent.
+Extension requests require green demand, an approaching or stopped vehicle,
+no stopped downstream traffic at 80% estimated storage on a loaded movement,
+and at most four seconds left. Both probes request up to two seconds once
+per phase within the configured bounds. Checks stop after a request until
+the next phase. No clearance interval is edited.
+
+Export audit includes matched episodes, per-signal counts and request logs.
+Actual duration uses the next observed phase transition. An unfinished
+request at cutoff is censored. Scheduled duration is a mutable estimate,
+not a counterfactual. Use matched whole runs for outcomes. An inactive
+probe provides no evidence about the effects of that action. These are
+simulation diagnostics only. Preserve independent research evaluation seeds.
