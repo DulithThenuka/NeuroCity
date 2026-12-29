@@ -1,3 +1,4 @@
+from .timing_api import router as timing_router
 from .residual_api import router as residual_router
 from .recovery_api import router as recovery_router
 from .hybrid_api import router as hybrid_router
@@ -16,13 +17,14 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.gzip import GZipMiddleware
 from .model import Scenario, compare, predict
 
-app = FastAPI(title="NeuroCity", version="0.5.4")
+app = FastAPI(title="NeuroCity", version="0.5.4.1")
 app.include_router(colombo_router)
 app.include_router(engine_router)
 app.include_router(optimization_router)
 app.include_router(hybrid_router)
 app.include_router(recovery_router)
 app.include_router(residual_router)
+app.include_router(timing_router)
 app.include_router(lab_router)
 app.add_middleware(GZipMiddleware, minimum_size=2048)
 slots = BoundedSemaphore(2)

@@ -841,6 +841,7 @@ function App() {
   );
 }
 const Research = React.lazy(() => import("./Research.jsx"));
+const Timing = React.lazy(() => import("./Timing.jsx"));
 const Recovery = React.lazy(() => import("./Recovery.jsx"));
 const Hybrid = React.lazy(() => import("./Hybrid.jsx"));
 const Optimize = React.lazy(() => import("./Optimize.jsx"));
@@ -851,9 +852,9 @@ function Shell() {
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
-  return ["#research", "#optimize", "#hybrid", "#recovery", "#residual"].includes(lab) ? (
+  return ["#research", "#optimize", "#hybrid", "#recovery", "#residual", "#timing"].includes(lab) ? (
     <React.Suspense fallback={<p>Opening research lab…</p>}>
-      {lab === "#residual" ? (
+      {lab === "#timing" ? <Timing /> : lab === "#residual" ? (
         <Recovery key="residual" residual />
       ) : lab === "#recovery" ? (
         <Recovery />

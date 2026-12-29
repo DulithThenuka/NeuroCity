@@ -585,6 +585,7 @@ export function StudyPage({
   Log,
   neural = false,
   residual = false,
+  timing = false,
 }) {
   const call = (path, body) => request(url, path, body);
   const [items, list] = useState([]),
@@ -713,10 +714,10 @@ export function StudyPage({
         </a>
         <span>
           <Activity />
-          {residual ? "Residual RL" : neural ? "PPO recovery" : "Hybrid control"}
+          {timing ? "Signal timing" : residual ? "Residual RL" : neural ? "PPO recovery" : "Hybrid control"}
         </span>
         {residual ? <a href="#recovery">PPO recovery</a> : neural ? <a href="#residual">Residual RL</a> : null}
-        {neural ? (
+        {timing ? <a href="#residual">Residual RL</a> : residual ? <a href="#timing">Signal timing</a> : neural ? (
           <a href="#hybrid">Hybrid control</a>
         ) : (
           <a href="#recovery">PPO recovery</a>
@@ -733,7 +734,7 @@ export function StudyPage({
               <SlidersHorizontal />
               Study setup
             </h2>
-            <small>v0.5.4</small>
+            <small>v0.5.4.1</small>
           </div>
           <form
             onSubmit={(e) => {
@@ -794,12 +795,19 @@ export function StudyPage({
               </small>
             )}
             <div className="rl-cols">
-              {["Pilot", "Full study"].map((t, i) => (
+              {["Pilot", timing ? "10 seeds" : "Full study"].map((t, i) => (
                 <button key={t} type="button" onClick={() => set(presets[i])}>
                   {t}
                 </button>
               ))}
             </div>
+            {timing ? <>
+              <div className="rl-cols">
+                {field("First seed","start",80000,99000)}
+                {field("Seeds","seeds",1,20)}
+              </div>
+              <small>Three runs per seed · actuated, extend only and shorten only</small>
+            </> : <>
             <div className="rl-cols">
               {field("Seeds per rep", "train", neural ? 2 : 1, 150)}
               {field("Repetitions", "repeats", neural ? 1 : 2, 5)}
@@ -825,6 +833,7 @@ export function StudyPage({
                 onChange={(e) => set({ ...plan, weight: +e.target.value })}
               />
             </label>
+            </>}
             {overlap && (
               <small className="rl-alert">
                 Choose non-overlapping seed ranges.
@@ -917,6 +926,13 @@ export function StudyPage({
               </div>
               <Log rows={data.records || []} />
             </>
+          ) : timing ? (
+            <div className="rl-intro">
+              <Activity />
+              <h1>When can a green phase change?</h1>
+              <p>Load the local map or import a study’s spec.json. Run matched trips to check phase limits, arrival forecasts and actual green durations.</p>
+              <p>Start with two seeds · six simulations · no model training</p>
+            </div>
           ) : residual ? (
             <div className="rl-intro">
               <FlaskConical />

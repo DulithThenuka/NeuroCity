@@ -81,7 +81,8 @@ def observe(c, folder, seed, policy, agent, epsilon, weight, controller):
         anchor,
         tc.CMD_GET_VEHICLE_VARIABLE,
         10000,
-        [tc.VAR_SPEED, tc.VAR_CO2EMISSION, tc.VAR_LANE_ID, tc.VAR_POSITION],
+        [tc.VAR_SPEED, tc.VAR_CO2EMISSION, tc.VAR_LANE_ID, tc.VAR_POSITION]
+        + ([tc.VAR_LANEPOSITION] if hasattr(controller, "observe_cars") else []),
     )
     departures = Counter(
         int(v.get("depart")) for v in ET.parse(folder / "trips.xml").findall("vehicle")
@@ -137,6 +138,8 @@ def observe(c, folder, seed, policy, agent, epsilon, weight, controller):
         wait += total
         backlog += max(0, due - len(seen))
         if controller:
+            if hasattr(controller, "observe_cars"):
+                controller.observe_cars(cars)
             controller.step(c, t, counts, stopped, lane_mg)
         if not agent:
             continue

@@ -1,0 +1,17 @@
+.tm-map {
+  width: 100%;
+  display: block;
+  max-height: 390px;
+  height: clamp(230px, 38vh, 390px);
+  background: #071725;
+  border-radius: 12px;
+  margin: 15px 0 8px;
+}
+.tm-map + small {
+  display: block;
+  margin-bottom: 14px;
+}
+.rc .rl-between {
+  flex-wrap: wrap;
+  gap: 10px;
+}
